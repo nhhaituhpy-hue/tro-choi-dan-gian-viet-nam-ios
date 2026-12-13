@@ -24,7 +24,8 @@ final class BauCuaViewModel: ObservableObject {
     @Published var lidDragOffset: CGSize = .zero
 
     private let settings: BCSettingsStore
-    private var pendingRoll: RollResult?
+    /// Cờ đánh dấu kết quả `currentRoll` vừa được xáo mới (đã đặt sẵn dưới nắp bát) nhưng chưa ghi vào lịch sử mở bát.
+    private var hasUnrecordedRoll: Bool = false
     private var shakeTask: Task<Void, Never>?
     private var revealTask: Task<Void, Never>?
     private var celebrationClearTask: Task<Void, Never>?
@@ -105,7 +106,7 @@ final class BauCuaViewModel: ObservableObject {
         revealTask?.cancel()
         lidDragOffset = .zero
         hasShakenSinceClose = false
-        pendingRoll = nil
+        hasUnrecordedRoll = false
 
         withAnimation(.spring(response: 0.44, dampingFraction: 0.78)) {
             phase = .closed
@@ -128,9 +129,11 @@ final class BauCuaViewModel: ObservableObject {
             phase = .shaking
         }
 
-        // Tạo ngay kết quả ngẫu nhiên công bằng trong lúc bát đang úp kín
+        // Chốt ngay kết quả ngẫu nhiên thật lên mặt đĩa trong lúc bát đang úp kín & đang xáo,
+        // để khi người chơi kéo nắp "nặn bát" hé xem rồi mới bấm Mở Nắp thì 3 mặt TUYỆT ĐỐI giữ nguyên 100%!
         let nextRound = roundNumber + 1
-        pendingRoll = BauCuaEngine.roll(roundNumber: nextRound)
+        currentRoll = BauCuaEngine.roll(roundNumber: nextRound)
+        hasUnrecordedRoll = true
 
         BCSoundManager.shared.stopVoices()
         BCSoundManager.shared.play(.bowlShake, volume: 0.95)
@@ -183,21 +186,10 @@ final class BauCuaViewModel: ObservableObject {
         BCSoundManager.shared.play(.lidOpen, volume: 0.90)
         BCHapticManager.shared.lidOpen()
 
-        let rolledNow: RollResult
-        let isFreshRoll: Bool
-        if let pending = pendingRoll {
-            rolledNow = pending
-            pendingRoll = nil
-            isFreshRoll = true
-        } else {
-            // Người chơi đậy nắp rồi mở ngay mà chưa bấm xáo -> giữ nguyên 3 mặt đang nằm trên đĩa
-            rolledNow = currentRoll
-            isFreshRoll = false
-        }
-
-        // Cập nhật 3 mặt nằm sẵn trên đĩa ngay trước khi nắp trượt mở
-        currentRoll = rolledNow
-        if isFreshRoll {
+        // Giữ nguyên tuyệt đối 3 mặt `currentRoll` đã nằm sẵn dưới nắp bát từ lúc xáo xong!
+        let rolledNow = currentRoll
+        if hasUnrecordedRoll {
+            hasUnrecordedRoll = false
             roundNumber = rolledNow.roundNumber
             history.insert(rolledNow, at: 0)
             if history.count > 24 {
@@ -249,7 +241,7 @@ final class BauCuaViewModel: ObservableObject {
         cancelCelebration()
         BCSoundManager.shared.stopVoices()
 
-        pendingRoll = nil
+        hasUnrecordedRoll = false
         hasShakenSinceClose = false
         roundNumber = 0
         history.removeAll()

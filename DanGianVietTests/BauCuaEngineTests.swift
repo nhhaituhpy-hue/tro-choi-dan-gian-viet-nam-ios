@@ -127,4 +127,25 @@ final class BauCuaEngineTests: XCTestCase {
         XCTAssertGreaterThan(doubleCount, 300, "Kỳ vọng ~41.7% ra 2 mặt giống nhau")
         XCTAssertGreaterThan(tripleCount, 10, "Kỳ vọng ~2.8% ra 3 mặt giống nhau")
     }
+
+    @MainActor
+    func testPeekAndOpenLidNeverChangesRolledFaces() async {
+        let settings = BCSettingsStore()
+        let vm = BauCuaViewModel(settings: settings)
+        vm.closeLid()
+        vm.shakeBowl()
+        // Chờ hoạt ảnh xáo kết thúc (~1.3s)
+        try? await Task.sleep(nanoseconds: 1_350_000_000)
+        XCTAssertEqual(vm.phase, .shaken)
+
+        // Ghi nhận đúng 3 mặt người chơi thấy khi kéo nắp "nặn bát"
+        let peekedRoll = vm.currentRoll
+
+        // Mở nắp bằng nút MỞ NẮP
+        vm.openLid()
+        XCTAssertEqual(vm.phase, .revealed)
+        XCTAssertEqual(vm.currentRoll.faces, peekedRoll.faces, "Mở nắp tuyệt đối KHÔNG được đổi kết quả đã thấy khi kéo bát!")
+        XCTAssertEqual(vm.currentRoll.id, peekedRoll.id)
+        XCTAssertEqual(vm.history.first?.faces, peekedRoll.faces)
+    }
 }

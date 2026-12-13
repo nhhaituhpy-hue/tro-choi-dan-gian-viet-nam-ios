@@ -125,8 +125,8 @@ struct PorcelainStageView: View {
         DragGesture(minimumDistance: 14)
             .onChanged { value in
                 guard viewModel.phase.canOpenLid else { return }
-                let clampedX = max(-120, min(120, value.translation.width))
-                let clampedY = max(-120, min(120, value.translation.height))
+                let clampedX = max(-180, min(180, value.translation.width))
+                let clampedY = max(-180, min(180, value.translation.height))
                 viewModel.lidDragOffset = CGSize(width: clampedX, height: clampedY)
             }
             .onEnded { value in
@@ -137,7 +137,7 @@ struct PorcelainStageView: View {
                     return
                 }
                 let dist = hypot(value.translation.width, value.translation.height)
-                if dist >= 54 {
+                if dist >= 95 {
                     viewModel.openLid()
                 } else {
                     withAnimation(.spring(response: 0.32, dampingFraction: 0.75)) {
