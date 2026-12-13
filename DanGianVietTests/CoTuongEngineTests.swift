@@ -130,9 +130,9 @@ final class CoTuongEngineTests: XCTestCase {
             capturedByBlack: [],
             outcome: nil
         )
-        // Thế chiếu bí 1 nước kinh điển (Bạch Kiểm Tướng + Xe đâm đáy):
-        // Tướng Đen ở (4,0), Tướng Đỏ đối diện ở (4,9) khóa cột 4 và khóa (3,0)? Không, đặt thêm Xe Đỏ ở (3,5) khóa cột 3 & Xe Đỏ ở (5,1) đâm xuống (5,0) chiếu bí!
+        // Thế chiếu bí 1 nước duy nhất (có thêm Tốt Đen để loại trừ Khốn bí, buộc AI phải đâm Xe chiếu bí!):
         state.setPiece(CTPiece(id: 1, side: .black, type: .general), at: CTCoord(col: 4, row: 0))
+        state.setPiece(CTPiece(id: 5, side: .black, type: .soldier), at: CTCoord(col: 0, row: 3))
         state.setPiece(CTPiece(id: 2, side: .red, type: .general), at: CTCoord(col: 5, row: 9))
         state.setPiece(CTPiece(id: 3, side: .red, type: .chariot), at: CTCoord(col: 3, row: 1)) // Khóa hàng 1 & cột 3
         state.setPiece(CTPiece(id: 4, side: .red, type: .chariot), at: CTCoord(col: 8, row: 2)) // Đâm lên (8,0) chiếu bí ngay!
