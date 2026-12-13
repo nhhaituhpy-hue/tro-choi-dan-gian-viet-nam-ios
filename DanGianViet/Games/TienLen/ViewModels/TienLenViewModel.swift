@@ -12,6 +12,26 @@ final class TienLenViewModel: ObservableObject {
         case byGroup
     }
 
+    enum TablePhase: Equatable {
+        case readyToStart
+        case shuffling
+        case dealing
+        case playing
+        case roundOver
+    }
+
+    struct FlyingDealCard: Identifiable, Equatable {
+        let id = UUID()
+        let targetSeat: Int
+    }
+
+    @Published private(set) var tablePhase: TablePhase = .readyToStart
+    @Published private(set) var shuffleStep: Int = 0
+    @Published private(set) var deckRemainingCount: Int = 52
+    @Published private(set) var activeDealFlight: FlyingDealCard? = nil
+    @Published private(set) var lastPlayAnimationToken = UUID()
+    @Published private(set) var lastPlayFromSeat: Int = 0
+
     @Published private(set) var players: [PlayerState] = []
     @Published private(set) var trick = TrickState()
     @Published private(set) var currentTurnSeat: Int = 0
@@ -42,6 +62,8 @@ final class TienLenViewModel: ObservableObject {
     private var lastRoundWinnerSeat: Int = 0
     private var nextFinishRank: Int = 1
     private var aiTask: Task<Void, Never>?
+    private var dealTask: Task<Void, Never>?
+    private var trickResetTask: Task<Void, Never>?
     private var bannerTask: Task<Void, Never>?
 
     init(difficulty: TLAIDifficulty, settings: TLSettingsStore) {
@@ -53,11 +75,15 @@ final class TienLenViewModel: ObservableObject {
             PlayerState(seatIndex: 2, name: "Cô Tư", isHuman: false, hand: [], scoreK: 500),
             PlayerState(seatIndex: 3, name: "Anh Hai", isHuman: false, hand: [], scoreK: 500)
         ]
-        startNewRound()
+        // Mới vào bàn hiển thị xấp bài & nút "Bắt Đầu Ván" cho chuyên nghiệp
+        tablePhase = .readyToStart
+        deckRemainingCount = 52
     }
 
     deinit {
         aiTask?.cancel()
+        dealTask?.cancel()
+        trickResetTask?.cancel()
         bannerTask?.cancel()
     }
 
@@ -68,7 +94,7 @@ final class TienLenViewModel: ObservableObject {
     }
 
     var isHumanTurn: Bool {
-        roundSettlement == nil && pendingHumanFourPairCombo == nil && currentTurnSeat == 0 && !players[0].isFinished
+        tablePhase == .playing && roundSettlement == nil && pendingHumanFourPairCombo == nil && currentTurnSeat == 0 && !players[0].isFinished
     }
 
     var canHumanPass: Bool {
@@ -104,32 +130,45 @@ final class TienLenViewModel: ObservableObject {
     }
 
     var statusHeaderText: String {
-        if let settlement = roundSettlement {
-            let winnerName = players[settlement.winnerSeatIndex].name
-            if let reason = settlement.instantWinReason {
-                return "\(winnerName): \(reason.title)"
+        switch tablePhase {
+        case .readyToStart:
+            return "Sẵn sàng Ván \(roundNumber + 1) • Nhấn Bắt Đầu Ván để xáo & chia bài!"
+        case .shuffling:
+            return "Đang xáo bộ bài 52 lá..."
+        case .dealing:
+            return "Đang chia bài cho 4 nhà..."
+        case .roundOver:
+            if let settlement = roundSettlement {
+                let winnerName = players[settlement.winnerSeatIndex].name
+                if let reason = settlement.instantWinReason {
+                    return "\(winnerName): \(reason.title)"
+                }
+                return "Hết Ván \(roundNumber) • \(winnerName) về Nhất!"
             }
-            return "Hết Ván \(roundNumber) • \(winnerName) về Nhất!"
-        }
-        if pendingHumanFourPairCombo != nil {
-            return "Cơ hội vàng! Dùng 4 Đôi Thông ngồi không chặt Đôi Heo!"
-        }
-        if currentTurnSeat == 0 {
-            if isFirstTurnOfRound1 {
-                return "Lượt bạn mở Ván 1 • Bắt buộc có 3♠"
+            return "Kết thúc Ván \(roundNumber)"
+        case .playing:
+            if pendingHumanFourPairCombo != nil {
+                return "Cơ hội vàng! Dùng 4 Đôi Thông ngồi không chặt Đôi Heo!"
             }
-            if trick.isEmpty {
-                return "Lượt bạn mở vòng mới tự do!"
+            if currentTurnSeat == 0 {
+                if isFirstTurnOfRound1 {
+                    return "TỚI LƯỢT BẠN • Mở Ván 1 bắt buộc có 3♠"
+                }
+                if trick.isEmpty {
+                    return "TỚI LƯỢT BẠN • Mở vòng mới tự do!"
+                }
+                return "TỚI LƯỢT BẠN • Chặn \(trick.lastCombo?.kind.displayName ?? "bài") hoặc Bỏ lượt"
             }
-            return "Đến lượt bạn • Chặn \(trick.lastCombo?.kind.displayName ?? "bài") hoặc Bỏ lượt"
+            return "Đang đến lượt \(players[currentTurnSeat].name)..."
         }
-        return "Đang đến lượt \(players[currentTurnSeat].name)..."
     }
 
-    // MARK: - Round Lifecycle
+    // MARK: - Round Lifecycle (Bắt đầu -> Xáo bài -> Chia từng lá -> Đánh bài)
 
     func startNewRound() {
         aiTask?.cancel()
+        dealTask?.cancel()
+        trickResetTask?.cancel()
         bannerTask?.cancel()
 
         roundNumber += 1
@@ -141,58 +180,147 @@ final class TienLenViewModel: ObservableObject {
         roundSettlement = nil
         showSettlementOverlay = false
         seatActionBadge = [:]
+        activeDealFlight = nil
 
         players[0].name = settings.resolvedPlayerName
-        let dealtHands = TienLenRules.dealHands()
         for i in 0..<4 {
-            players[i].hand = dealtHands[i]
+            players[i].hand = []
             players[i].hasPassedCurrentTrick = false
             players[i].finishRank = nil
             players[i].cardsPlayedCount = 0
             players[i].skippedHeoValueK = 0
         }
-        applySortToHumanHand()
 
-        TLSoundManager.shared.play(.cardDeal, volume: 0.85)
-
-        // Xác định người đi trước: Ván 1 = giữ 3♠ (bắt buộc kẹp 3♠); Ván 2+ = người Nhất ván trước!
-        let starter: Int
-        if roundNumber == 1 {
-            starter = TienLenRules.seatHoldingThreeOfSpades(in: dealtHands)
-            isFirstTurnOfRound1 = true
-        } else {
-            starter = lastRoundWinnerSeat
-            isFirstTurnOfRound1 = false
+        let dealtHands = TienLenRules.dealHands()
+        deckRemainingCount = 52
+        shuffleStep = 0
+        withAnimation(.easeInOut(duration: 0.2)) {
+            tablePhase = .shuffling
         }
 
-        // Kiểm tra Tới Trắng ngay khi chia bài (ưu tiên theo thứ tự từ người đi trước)
-        for offset in 0..<4 {
-            let seat = (starter + offset) % 4
-            if let reason = TienLenRules.detectInstantWin(hand: players[seat].hand) {
-                finishRoundWithInstantWin(winnerSeat: seat, reason: reason)
-                return
+        // Chuỗi hoạt ảnh: Xáo bài (3 nhịp riffle ~1.05s) -> Chia từng lá bay về 4 nhà (~1.75s) -> Bắt đầu ván!
+        dealTask = Task { [weak self] in
+            guard let self else { return }
+
+            // 1. Hiệu ứng xáo bài 3 nhịp
+            for step in 1...6 {
+                if Task.isCancelled { return }
+                if step == 1 || step == 4 {
+                    TLSoundManager.shared.play(.cardDeal, volume: 0.72)
+                }
+                withAnimation(.spring(response: 0.20, dampingFraction: 0.76)) {
+                    self.shuffleStep = step
+                }
+                TLHapticManager.shared.cardSelect()
+                try? await Task.sleep(nanoseconds: 165_000_000)
             }
-        }
 
-        currentTurnSeat = starter
-        if roundNumber == 1 {
-            showBanner("\(players[starter].name) cầm 3♠ đi trước Ván 1!", dramatic: false, duration: 2.3)
-        } else {
-            showBanner("\(players[starter].name) về Nhất ván trước, mở vòng tự do!", dramatic: false, duration: 2.2)
-        }
+            if Task.isCancelled { return }
+            withAnimation(.easeInOut(duration: 0.16)) {
+                self.shuffleStep = 0
+                self.tablePhase = .dealing
+            }
 
-        if !players[currentTurnSeat].isHuman {
-            scheduleAITurn(for: currentTurnSeat)
+            // 2. Chia lần lượt 13 vòng cho 4 nhà (lá bài bay từ giữa bàn về đúng 4 ghế)
+            for cardIdx in 0..<13 {
+                for seat in 0..<4 {
+                    if Task.isCancelled { return }
+                    let dealtCard = dealtHands[seat][cardIdx]
+
+                    // Hiệu ứng lá bài bay về ghế `seat`
+                    self.activeDealFlight = FlyingDealCard(targetSeat: seat)
+                    if seat == 0 || (cardIdx % 2 == 0 && seat == 2) {
+                        TLSoundManager.shared.play(.cardSelect, volume: 0.42)
+                    }
+
+                    try? await Task.sleep(nanoseconds: 32_000_000)
+                    if Task.isCancelled { return }
+
+                    withAnimation(.spring(response: 0.24, dampingFraction: 0.82)) {
+                        self.players[seat].hand.append(dealtCard)
+                        self.deckRemainingCount = max(0, self.deckRemainingCount - 1)
+                    }
+                }
+            }
+
+            if Task.isCancelled { return }
+            self.activeDealFlight = nil
+
+            // Xếp gọn bài trên tay cả 4 nhà sau khi chia xong
+            withAnimation(.spring(response: 0.38, dampingFraction: 0.80)) {
+                for seat in 0..<4 {
+                    self.players[seat].hand.sort()
+                }
+                self.applySortToHumanHand()
+                self.tablePhase = .playing
+            }
+
+            try? await Task.sleep(nanoseconds: 260_000_000)
+            if Task.isCancelled { return }
+
+            // Xác định người đi trước: Ván 1 = giữ 3♠ (bắt buộc kẹp 3♠); Ván 2+ = người Nhất ván trước!
+            let starter: Int
+            if self.roundNumber == 1 {
+                starter = TienLenRules.seatHoldingThreeOfSpades(in: dealtHands)
+                self.isFirstTurnOfRound1 = true
+            } else {
+                starter = self.lastRoundWinnerSeat
+                self.isFirstTurnOfRound1 = false
+            }
+
+            // Kiểm tra Tới Trắng ngay sau khi chia xong
+            for offset in 0..<4 {
+                let seat = (starter + offset) % 4
+                if let reason = TienLenRules.detectInstantWin(hand: self.players[seat].hand) {
+                    self.finishRoundWithInstantWin(winnerSeat: seat, reason: reason)
+                    return
+                }
+            }
+
+            self.currentTurnSeat = starter
+            if self.roundNumber == 1 {
+                self.showBanner("\(self.players[starter].name) cầm 3♠ đi trước Ván 1!", dramatic: false, duration: 2.4)
+            } else {
+                self.showBanner("\(self.players[starter].name) về Nhất ván trước, mở vòng tự do!", dramatic: false, duration: 2.3)
+            }
+
+            if self.players[starter].isHuman {
+                TLHapticManager.shared.tap()
+                TLSoundManager.shared.play(.uiTap, volume: 0.72)
+            } else {
+                self.scheduleAITurn(for: starter)
+            }
         }
     }
 
     func restartEntireMatch() {
+        aiTask?.cancel()
+        dealTask?.cancel()
+        trickResetTask?.cancel()
+        bannerTask?.cancel()
+
         roundNumber = 0
         lastRoundWinnerSeat = 0
+        trick = TrickState()
+        chopEvents = []
+        selectedCardIds = []
+        pendingHumanFourPairCombo = nil
+        roundSettlement = nil
+        showSettlementOverlay = false
+        seatActionBadge = [:]
+        activeDealFlight = nil
+        deckRemainingCount = 52
         for i in 0..<4 {
+            players[i].hand = []
             players[i].scoreK = 500
+            players[i].hasPassedCurrentTrick = false
+            players[i].finishRank = nil
+            players[i].cardsPlayedCount = 0
+            players[i].skippedHeoValueK = 0
         }
-        startNewRound()
+        withAnimation(.easeInOut(duration: 0.25)) {
+            tablePhase = .readyToStart
+        }
     }
 
     func refreshPlayerName() {
@@ -202,7 +330,7 @@ final class TienLenViewModel: ObservableObject {
     // MARK: - Human Interactions
 
     func toggleCardSelection(_ card: Card) {
-        guard roundSettlement == nil else { return }
+        guard tablePhase == .playing, roundSettlement == nil else { return }
         if selectedCardIds.contains(card.id) {
             selectedCardIds.remove(card.id)
         } else {
@@ -364,7 +492,9 @@ final class TienLenViewModel: ObservableObject {
             seatActionBadge[seat] = combo.kind.displayName
         }
 
-        // Ghi nhận bài vừa đánh lên chiếu cói
+        // Ghi nhận bài vừa đánh lên chiếu cói kèm nguồn bay từ đúng ghế người đánh!
+        lastPlayFromSeat = seat
+        lastPlayAnimationToken = UUID()
         trick.lastCombo = combo
         trick.lastPlayerIndex = seat
         trick.playedHistory.append((playerIndex: seat, combo: combo))
@@ -442,27 +572,44 @@ final class TienLenViewModel: ObservableObject {
 
             // Xác định người mở vòng mới (hoặc Hưởng sái nếu chủ vòng đã hết bài!)
             let newLeader: Int
+            let isHuongSai: Bool
             if let owner = trickOwner, !players[owner].isFinished {
                 newLeader = owner
+                isHuongSai = false
             } else {
                 let anchor = trickOwner ?? seat
                 newLeader = (1...4).map { (anchor + $0) % 4 }.first(where: { !players[$0].isFinished }) ?? 0
-                showBanner("\(players[newLeader].name) hưởng sái, mở vòng mới!", dramatic: false, duration: 2.0)
+                isHuongSai = true
             }
 
-            // Reset vòng mới & xóa cờ chống ép phe cho vòng mới
-            trick = TrickState()
-            for i in 0..<4 {
-                players[i].hasPassedCurrentTrick = false
-                players[i].skippedHeoValueK = 0
-                if !players[i].isFinished {
-                    seatActionBadge[i] = nil
+            // Dừng nhịp êm ái 0.7s để người chơi kịp nhìn rõ lá thắng vòng trước khi dọn chiếu mở vòng mới
+            trickResetTask?.cancel()
+            trickResetTask = Task { [weak self] in
+                try? await Task.sleep(nanoseconds: 700_000_000)
+                guard let self, !Task.isCancelled, self.roundSettlement == nil else { return }
+
+                if isHuongSai {
+                    self.showBanner("\(self.players[newLeader].name) hưởng sái, mở vòng mới!", dramatic: false, duration: 2.2)
                 }
-            }
 
-            currentTurnSeat = newLeader
-            if !players[newLeader].isHuman {
-                scheduleAITurn(for: newLeader)
+                withAnimation(.easeInOut(duration: 0.28)) {
+                    self.trick = TrickState()
+                    for i in 0..<4 {
+                        self.players[i].hasPassedCurrentTrick = false
+                        self.players[i].skippedHeoValueK = 0
+                        if !self.players[i].isFinished {
+                            self.seatActionBadge[i] = nil
+                        }
+                    }
+                    self.currentTurnSeat = newLeader
+                }
+
+                if self.players[newLeader].isHuman {
+                    TLHapticManager.shared.tap()
+                    TLSoundManager.shared.play(.uiTap, volume: 0.72)
+                } else {
+                    self.scheduleAITurn(for: newLeader)
+                }
             }
             return
         }
@@ -470,7 +617,10 @@ final class TienLenViewModel: ObservableObject {
         // Chuyển lượt cho người tiếp theo chưa bỏ vòng
         let nextSeat = activeCandidates.first(where: { $0 != seat }) ?? activeCandidates[0]
         currentTurnSeat = nextSeat
-        if !players[nextSeat].isHuman {
+        if players[nextSeat].isHuman {
+            TLHapticManager.shared.tap()
+            TLSoundManager.shared.play(.uiTap, volume: 0.68)
+        } else {
             scheduleAITurn(for: nextSeat)
         }
     }
@@ -546,9 +696,11 @@ final class TienLenViewModel: ObservableObject {
     private func scheduleAITurn(for seat: Int) {
         aiTask?.cancel()
         aiTask = Task { [weak self] in
-            let delayMs = UInt64.random(in: 560...920)
+            // Nhịp ra bài chậm rãi, tự nhiên (~1.05s - 1.45s) để người chơi quan sát rõ từng nhà đánh!
+            let delayMs = UInt64.random(in: 1050...1450)
             try? await Task.sleep(nanoseconds: delayMs * 1_000_000)
             guard let self, !Task.isCancelled,
+                  self.tablePhase == .playing,
                   self.roundSettlement == nil,
                   self.pendingHumanFourPairCombo == nil,
                   self.currentTurnSeat == seat else { return }
@@ -638,6 +790,7 @@ final class TienLenViewModel: ObservableObject {
             players[entry.seatIndex].scoreK += entry.totalDeltaK
         }
         roundSettlement = settlement
+        tablePhase = .roundOver
         withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
             showSettlementOverlay = true
         }

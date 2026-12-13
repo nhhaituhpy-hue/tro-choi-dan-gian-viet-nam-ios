@@ -6,6 +6,7 @@ struct PlayingCardView: View {
     let width: CGFloat
     var isSelected: Bool = false
     var isDimmed: Bool = false
+    var isSpecialGlow: Bool = false
 
     private var height: CGFloat { width * 1.42 }
     private var inkColor: Color { card.isRed ? FolkTheme.cardRed : FolkTheme.cardBlack }
@@ -78,13 +79,13 @@ struct PlayingCardView: View {
         .overlay(
             RoundedRectangle(cornerRadius: corner, style: .continuous)
                 .strokeBorder(
-                    isSelected ? FolkTheme.brightGold : (card.isTwo ? FolkTheme.warmGold : Color.black.opacity(0.28)),
-                    lineWidth: isSelected ? 2.5 : (card.isTwo ? 1.4 : 1.0)
+                    (isSelected || isSpecialGlow) ? FolkTheme.brightGold : (card.isTwo ? FolkTheme.warmGold : Color.black.opacity(0.28)),
+                    lineWidth: (isSelected || isSpecialGlow) ? 2.5 : (card.isTwo ? 1.4 : 1.0)
                 )
         )
         .shadow(
-            color: isSelected ? FolkTheme.brightGold.opacity(0.45) : Color.black.opacity(0.35),
-            radius: isSelected ? 8 : 4,
+            color: (isSelected || isSpecialGlow) ? FolkTheme.brightGold.opacity(0.55) : Color.black.opacity(0.35),
+            radius: (isSelected || isSpecialGlow) ? 9 : 4,
             x: 0,
             y: isSelected ? 6 : 3
         )
