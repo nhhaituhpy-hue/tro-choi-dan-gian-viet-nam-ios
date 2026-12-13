@@ -11,6 +11,7 @@ struct BCGameView: View {
     @State private var showRulesSheet = false
     @State private var showSettingsSheet = false
     @State private var showResetConfirm = false
+    @State private var showExitConfirm = false
 
     init(settings: BCSettingsStore, onExitToMenu: @escaping () -> Void) {
         self.settings = settings
@@ -92,6 +93,25 @@ struct BCGameView: View {
             .ignoresSafeArea()
         }
         .overlay {
+            if showExitConfirm {
+                FolkConfirmDialog(
+                    icon: "rectangle.portrait.and.arrow.right",
+                    title: "Quay lại màn hình chính?",
+                    message: "Bạn muốn quay lại màn hình chính và thoát phiên xóc bát hiện tại nhé? Lịch sử các lượt vừa mở sẽ không được lưu.",
+                    cancelTitle: "Ở lại chơi tiếp",
+                    confirmTitle: "Thoát ván",
+                    onCancel: {
+                        withAnimation(.easeOut(duration: 0.16)) { showExitConfirm = false }
+                    },
+                    onConfirm: {
+                        showExitConfirm = false
+                        onExitToMenu()
+                    }
+                )
+                .transition(.opacity)
+            }
+        }
+        .overlay {
             if showResetConfirm {
                 FolkConfirmDialog(
                     icon: "arrow.counterclockwise.circle.fill",
@@ -126,7 +146,9 @@ struct BCGameView: View {
             Button {
                 BCSoundManager.shared.play(.uiTap, volume: 0.65)
                 BCHapticManager.shared.tap()
-                onExitToMenu()
+                withAnimation(.easeOut(duration: 0.18)) {
+                    showExitConfirm = true
+                }
             } label: {
                 HStack(spacing: 4) {
                     Image(systemName: "chevron.left")
