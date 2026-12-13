@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Bộ điều hướng trung tâm của ứng dụng Trò Chơi Dân Gian Việt Nam (Ô Ăn Quan + Bầu Cua + Tiến Lên Miền Nam),
-/// quản lý chuyển đổi mượt giữa 3 trò chơi và điều phối âm thanh nền không bao giờ chồng nhạc.
+/// Bộ điều hướng trung tâm của ứng dụng Trò Chơi Dân Gian Việt Nam (Ô Ăn Quan + Bầu Cua + Tiến Lên Miền Nam + Cờ Cá Ngựa),
+/// quản lý chuyển đổi mượt giữa 4 trò chơi và điều phối âm thanh nền không bao giờ chồng nhạc.
 struct HubRootView: View {
     @State private var activeGame: FolkGameDestination? = nil
     @Environment(\.scenePhase) private var scenePhase
@@ -40,6 +40,14 @@ struct HubRootView: View {
                     }
                 }
                 .transition(.opacity)
+
+            case .coCaNgua:
+                CoCaNguaContainerView {
+                    withAnimation(.easeInOut(duration: 0.28)) {
+                        activeGame = nil
+                    }
+                }
+                .transition(.opacity)
             }
         }
         .preferredColorScheme(.dark)
@@ -56,12 +64,13 @@ struct HubRootView: View {
 
     private func syncAudioForActiveGame(_ game: FolkGameDestination?, isSceneActive: Bool) {
         let isOAQ = (game == .oAnQuan)
-        // Ô Ăn Quan dùng nhạc nền làng quê riêng (`bgm_village.wav`), Sảnh + Bầu Cua + Tiến Lên dùng chung 4 bản Sáo Trúc!
+        // Ô Ăn Quan dùng nhạc nền làng quê riêng (`bgm_village.wav`), Sảnh + Bầu Cua + Tiến Lên + Cờ Cá Ngựa dùng chung 4 bản Sáo Trúc!
         HubFluteBGMPlayer.shared.setSuspendedForOAnQuan(isOAQ)
         HubFluteBGMPlayer.shared.setSceneActive(isSceneActive)
         OAQSoundManager.shared.handleAppSceneActive(isSceneActive && isOAQ)
         BCSoundManager.shared.handleAppSceneActive(isSceneActive && game == .bauCua)
         TLSoundManager.shared.handleAppSceneActive(isSceneActive && game == .tienLen)
+        CNSoundManager.shared.handleAppSceneActive(isSceneActive && game == .coCaNgua)
     }
 }
 
@@ -140,6 +149,34 @@ private struct TienLenContainerView: View {
                     settings: settings,
                     onStartGame: { chosen in
                         withAnimation(.easeInOut(duration: 0.26)) { activeDifficulty = chosen }
+                    },
+                    onReturnToHub: onReturnToHub
+                )
+                .transition(.opacity)
+            }
+        }
+    }
+}
+
+private struct CoCaNguaContainerView: View {
+    @StateObject private var settings = CNSettingsStore()
+    @State private var activeMode: CNGameMode? = nil
+    let onReturnToHub: () -> Void
+
+    var body: some View {
+        ZStack {
+            if let mode = activeMode {
+                CNGameView(mode: mode, settings: settings) {
+                    CNSoundManager.shared.stopVoices()
+                    withAnimation(.easeInOut(duration: 0.26)) { activeMode = nil }
+                }
+                .id(mode)
+                .transition(.opacity)
+            } else {
+                CNMainMenuView(
+                    settings: settings,
+                    onStartGame: { chosen in
+                        withAnimation(.easeInOut(duration: 0.26)) { activeMode = chosen }
                     },
                     onReturnToHub: onReturnToHub
                 )

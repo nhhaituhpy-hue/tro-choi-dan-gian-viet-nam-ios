@@ -1,10 +1,11 @@
 import SwiftUI
 
-/// Định danh 3 trò chơi trong tuyển tập Trò Chơi Dân Gian Việt Nam.
+/// Định danh 4 trò chơi trong tuyển tập Trò Chơi Dân Gian Việt Nam.
 enum FolkGameDestination: String, CaseIterable, Identifiable {
     case oAnQuan
     case bauCua
     case tienLen
+    case coCaNgua
 
     var id: String { rawValue }
 }
@@ -20,7 +21,7 @@ private struct HubGameCardButtonStyle: ButtonStyle {
     }
 }
 
-/// Sảnh Sân Đình — Màn hình chọn 1 trong 3 trò chơi dân gian Việt Nam (Ô Ăn Quan, Bầu Cua, Tiến Lên Miền Nam).
+/// Sảnh Sân Đình — Màn hình chọn 1 trong 4 trò chơi dân gian Việt Nam (Ô Ăn Quan, Bầu Cua, Tiến Lên Miền Nam, Cờ Cá Ngựa).
 /// Mọi thẻ game được đo chính xác trong Safe Area, ảnh nền đặt trong `.background` có `.clipped()`
 /// để KHÔNG BAO GIỜ tràn khung hay chồng vùng chạm giữa các thẻ trên iPhone & iPad!
 struct HubHomeView: View {
@@ -32,11 +33,11 @@ struct HubHomeView: View {
     var body: some View {
         GeometryReader { geo in
             let isCompactH = geo.size.height < 460
-            let hPad = max(16, min(38, geo.size.width * 0.036))
-            let cardSpacing: CGFloat = isCompactH ? 12 : 20
-            let totalUsableW = max(300, geo.size.width - hPad * 2)
-            let cardWidth = floor((totalUsableW - cardSpacing * 2) / 3.0)
-            let cardHeight = max(180, min(geo.size.height * (isCompactH ? 0.64 : 0.66), isCompactH ? 245 : 460))
+            let hPad = max(14, min(34, geo.size.width * 0.032))
+            let cardSpacing: CGFloat = isCompactH ? 9 : 15
+            let totalUsableW = max(320, geo.size.width - hPad * 2)
+            let cardWidth = floor((totalUsableW - cardSpacing * 3) / 4.0)
+            let cardHeight = max(178, min(geo.size.height * (isCompactH ? 0.64 : 0.66), isCompactH ? 245 : 450))
 
             VStack(spacing: isCompactH ? 10 : 18) {
                 // Header: Huy hiệu + Tiêu đề Sân Đình + Nhạc sáo trúc + Thông tin
@@ -120,7 +121,7 @@ struct HubHomeView: View {
 
                 Spacer(minLength: 0)
 
-                // 3 Thẻ Trò Chơi Dân Gian đo chính xác theo cardWidth × cardHeight (100% nằm gọn trong màn hình, chạm nhạy tuyệt đối!)
+                // 4 Thẻ Trò Chơi Dân Gian đo chính xác theo cardWidth × cardHeight (100% nằm gọn trong màn hình, chạm nhạy tuyệt đối!)
                 HStack(spacing: cardSpacing) {
                     gameCard(
                         title: "Ô Ăn Quan",
@@ -181,15 +182,36 @@ struct HubHomeView: View {
                         compact: isCompactH,
                         preview: {
                             HStack(spacing: -10) {
-                                PlayingCardView(card: Card(rank: .three, suit: .spades), width: isCompactH ? 26 : 36)
+                                PlayingCardView(card: Card(rank: .three, suit: .spades), width: isCompactH ? 24 : 34)
                                     .rotationEffect(.degrees(-10))
-                                PlayingCardView(card: Card(rank: .two, suit: .hearts), width: isCompactH ? 26 : 36)
+                                PlayingCardView(card: Card(rank: .two, suit: .hearts), width: isCompactH ? 24 : 34)
                                     .rotationEffect(.degrees(10))
                             }
                         }
                     ) {
                         HubFluteBGMPlayer.shared.playUITap()
                         onSelectGame(.tienLen)
+                    }
+
+                    gameCard(
+                        title: "Cờ Cá Ngựa",
+                        subtitle: "Đổ 1 & 6 • Đá ngựa • Leo bậc 1→6",
+                        tag: "Máy & 2–4 Người",
+                        bgAsset: "cn_bg_menu",
+                        width: cardWidth,
+                        height: cardHeight,
+                        compact: isCompactH,
+                        preview: {
+                            HStack(spacing: 4) {
+                                CNMiniHorseIcon(color: .red, size: isCompactH ? 22 : 30)
+                                CNMiniHorseIcon(color: .yellow, size: isCompactH ? 22 : 30)
+                                CNMiniHorseIcon(color: .green, size: isCompactH ? 22 : 30)
+                                CNDiceView(value: 6, size: isCompactH ? 22 : 30, spinCount: 0, isRolling: false, isHighlightedForTap: false)
+                            }
+                        }
+                    ) {
+                        HubFluteBGMPlayer.shared.playUITap()
+                        onSelectGame(.coCaNgua)
                     }
                 }
                 .frame(width: totalUsableW, height: cardHeight, alignment: .center)
@@ -350,9 +372,9 @@ private struct HubAboutSheetView: View {
             Form {
                 Section("Tuyển Tập Trò Chơi Dân Gian Việt Nam") {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("Dân Gian Việt — 3 Trò Chơi Trong 1")
+                        Text("Dân Gian Việt — 4 Trò Chơi Trong 1")
                             .font(.headline)
-                        Text("Gìn giữ nét đẹp sân đình xưa với Ô Ăn Quan, Bầu Cua và Tiến Lên Miền Nam trong một không gian chiếu cói, gạch đỏ, gỗ sơn mài và tiếng sáo trúc êm dịu.")
+                        Text("Gìn giữ nét đẹp sân đình xưa với Ô Ăn Quan, Bầu Cua, Tiến Lên Miền Nam và Cờ Cá Ngựa trong một không gian chiếu cói, gạch đỏ, gỗ sơn mài và tiếng sáo trúc êm dịu.")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }

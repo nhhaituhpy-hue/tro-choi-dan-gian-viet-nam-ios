@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Bảng màu & phong cách dân gian Việt Nam hợp nhất dùng chung cho cả 3 game:
-/// Ô Ăn Quan • Bầu Cua • Tiến Lên Miền Nam.
+/// Bảng màu & phong cách dân gian Việt Nam hợp nhất dùng chung cho cả 4 game:
+/// Ô Ăn Quan • Bầu Cua • Tiến Lên Miền Nam • Cờ Cá Ngựa.
 enum FolkTheme {
     // MARK: - Core Palette
     static let darkWood = Color(red: 0.22, green: 0.12, blue: 0.06)
