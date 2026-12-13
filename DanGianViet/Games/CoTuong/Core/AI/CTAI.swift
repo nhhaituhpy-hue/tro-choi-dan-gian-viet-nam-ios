@@ -41,12 +41,11 @@ struct CTAI: Sendable {
             if score > bestScore {
                 bestScore = score
                 bestCandidates = [move]
-            } else if score == bestScore {
+                if score > alpha {
+                    alpha = score
+                }
+            } else if score == bestScore && score < checkmateScore - 100 {
                 bestCandidates.append(move)
-            }
-
-            if score > alpha {
-                alpha = score
             }
         }
 
@@ -99,12 +98,14 @@ struct CTAI: Sendable {
         return best
     }
 
-    /// Tìm kiếm Tĩnh (chỉ xét tiếp các nước ăn quân ở nút lá để tránh sai lầm đổi quân ngớ ngẩn).
+    /// Tìm kiếm Tĩnh chuẩn Fail-Soft (chỉ xét tiếp nước ăn quân ở nút lá; trả về `standPat`/`score` thay vì `beta`
+    /// để không bao giờ làm sai lệch so sánh điểm ở gốc!).
     private static func quiescence(state: CTBoardState, alpha: Int, beta: Int, qDepth: Int) -> Int {
         let standPat = evaluate(state: state, perspective: state.currentTurn)
         if qDepth <= 0 { return standPat }
-        if standPat >= beta { return beta }
+        if standPat >= beta { return standPat }
 
+        var best = standPat
         var alpha = max(alpha, standPat)
         let captures = orderedMoves(
             CTEngine.allLegalMoves(for: state.currentTurn, in: state).filter { $0.captured != nil }
@@ -113,10 +114,11 @@ struct CTAI: Sendable {
         for move in captures {
             let child = CTEngine.applyMoveFast(move, on: state)
             let score = -quiescence(state: child, alpha: -beta, beta: -alpha, qDepth: qDepth - 1)
-            if score >= beta { return beta }
+            if score > best { best = score }
+            if score >= beta { return best }
             if score > alpha { alpha = score }
         }
-        return alpha
+        return best
     }
 
     /// Sắp xếp nước đi MVV-LVA (ưu tiên ăn quân giá trị cao bằng quân giá trị thấp, và tiến quân trung lộ).
