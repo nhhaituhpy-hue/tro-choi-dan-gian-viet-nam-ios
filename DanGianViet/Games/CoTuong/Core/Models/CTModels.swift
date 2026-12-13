@@ -49,7 +49,7 @@ enum CTPieceType: Int, CaseIterable, Codable, Hashable, Sendable {
         case (.chariot, .black): return "車"
         case (.cannon, .red): return "炮"
         case (.cannon, .black): return "砲"
-        case (.horse, .red): return "傌"
+        case (.horse, .red): return "馬"
         case (.horse, .black): return "馬"
         case (.soldier, .red): return "兵"
         case (.soldier, .black): return "卒"

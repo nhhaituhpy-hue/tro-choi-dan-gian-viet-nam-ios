@@ -11,7 +11,7 @@ struct CTHistorySnapshot {
     let notation: String?
 }
 
-/// Banner sự kiện nổi bật giữa bàn cờ (Chiếu Tướng, Gợi Ý, Đi Lại...).
+/// Banner sự kiện nổi bật trên đỉnh bàn cờ (Gợi ý, Thông báo...).
 struct CTBannerAlert: Identifiable, Equatable {
     let id = UUID()
     let title: String
@@ -19,7 +19,32 @@ struct CTBannerAlert: Identifiable, Equatable {
     let isDanger: Bool
 }
 
-/// ViewModel điều phối toàn bộ ván Cờ Tướng: Đấu Máy (AI chạy nền mượt 60fps), 2 Người Chơi Chung, Undo, Gợi Ý & Đồng Hồ tùy chọn.
+/// Hiệu ứng sóng gỗ lan tỏa khi quân cờ hạ xuống giao điểm.
+struct CTLandingRipple: Identifiable, Equatable {
+    let id = UUID()
+    let coord: CTCoord
+    let isCapture: Bool
+    let side: CTSide
+}
+
+/// Hiệu ứng bùng nổ ánh kim & nhãn thư pháp khi ăn quân địch!
+struct CTCaptureBurst: Identifiable, Equatable {
+    let id = UUID()
+    let coord: CTCoord
+    let capturedPiece: CTPiece
+    let attackerSide: CTSide
+    let label: String
+}
+
+/// Hiệu ứng biểu ngữ đại ấn "將軍 • CHIẾU TƯỚNG!" quét ngang sàn đấu khi chiếu tướng!
+struct CTCheckSplash: Identifiable, Equatable {
+    let id = UUID()
+    let targetGeneralCoord: CTCoord
+    let checkedSide: CTSide
+    let isCheckmate: Bool
+}
+
+/// ViewModel điều phối toàn bộ ván Cờ Tướng: hoạt ảnh trượt quân 3D mượt mà, hiệu ứng ăn quân & chiếu tướng, AI chạy nền 60fps.
 @MainActor
 final class CTViewModel: ObservableObject {
     @Published private(set) var mode: CTGameMode
@@ -31,6 +56,13 @@ final class CTViewModel: ObservableObject {
     @Published private(set) var suggestedMove: CTMove? = nil
     @Published private(set) var isAIThinking: Bool = false
     @Published private(set) var checkedSide: CTSide? = nil
+
+    // Trạng thái hiệu ứng trực quan (trượt quân 3D, ăn quân, chiếu tướng, rung bàn)
+    @Published private(set) var movingPieceId: Int? = nil
+    @Published private(set) var landingRipple: CTLandingRipple? = nil
+    @Published private(set) var captureBurst: CTCaptureBurst? = nil
+    @Published private(set) var checkSplash: CTCheckSplash? = nil
+    @Published private(set) var boardShakeOffset: CGFloat = 0
 
     @Published private(set) var moveNotations: [String] = []
     @Published private(set) var redRemainingSeconds: Int? = nil
@@ -44,6 +76,7 @@ final class CTViewModel: ObservableObject {
     private var hintTask: Task<Void, Never>?
     private var clockTask: Task<Void, Never>?
     private var bannerTask: Task<Void, Never>?
+    private var fxTask: Task<Void, Never>?
 
     init(mode: CTGameMode, settings: CTSettingsStore) {
         self.mode = mode
@@ -60,10 +93,11 @@ final class CTViewModel: ObservableObject {
         hintTask?.cancel()
         clockTask?.cancel()
         bannerTask?.cancel()
+        fxTask?.cancel()
     }
 
     var canUndo: Bool {
-        guard hasStarted, !isAIThinking, !boardState.isGameOver else { return false }
+        guard hasStarted, !isAIThinking, movingPieceId == nil, !boardState.isGameOver else { return false }
         if mode.isVsAI {
             return history.count >= 2 || (history.count == 1 && boardState.currentTurn == .black)
         }
@@ -71,7 +105,7 @@ final class CTViewModel: ObservableObject {
     }
 
     var isHumanInteractable: Bool {
-        guard hasStarted, !boardState.isGameOver, !isAIThinking else { return false }
+        guard hasStarted, !boardState.isGameOver, !isAIThinking, movingPieceId == nil else { return false }
         if mode.isVsAI {
             return boardState.currentTurn == .red
         }
@@ -96,16 +130,14 @@ final class CTViewModel: ObservableObject {
         }
     }
 
-    /// Bắt đầu ván đấu.
     func startMatch() {
         guard !hasStarted else { return }
         hasStarted = true
-        CTSoundManager.shared.play(.move, volume: 0.75)
+        CTSoundManager.shared.play(.move, volume: 0.78)
         CTHapticManager.shared.select()
         startClockIfNeeded()
     }
 
-    /// Chơi lại ván mới hoàn toàn.
     func restartMatch() {
         stopAllTasks()
         let fresh = CTBoardState.initial()
@@ -118,6 +150,11 @@ final class CTViewModel: ObservableObject {
         suggestedMove = nil
         checkedSide = nil
         isAIThinking = false
+        movingPieceId = nil
+        landingRipple = nil
+        captureBurst = nil
+        checkSplash = nil
+        boardShakeOffset = 0
         bannerAlert = nil
         redRemainingSeconds = settings.timeControl.initialSeconds
         blackRemainingSeconds = settings.timeControl.initialSeconds
@@ -129,17 +166,14 @@ final class CTViewModel: ObservableObject {
         CTSoundManager.shared.stopVoices()
     }
 
-    /// Chạm vào một giao điểm `(col, row)` trên bàn Cờ Tướng.
     func tapIntersection(_ coord: CTCoord) {
         guard isHumanInteractable else { return }
 
-        // 1. Nếu đang chọn 1 quân và chạm vào 1 ô đích hợp lệ -> Thực hiện nước đi ngay!
         if let chosenMove = legalTargetsForSelected.first(where: { $0.to == coord }) {
             commitMove(chosenMove)
             return
         }
 
-        // 2. Nếu chạm vào quân cùng phe đang tới lượt -> Chọn quân đó và hiển thị nước đi hợp lệ
         if let piece = boardState.piece(at: coord), piece.side == boardState.currentTurn {
             if selectedCoord == coord {
                 selectedCoord = nil
@@ -153,20 +187,21 @@ final class CTViewModel: ObservableObject {
             return
         }
 
-        // 3. Chạm ra ngoài -> Hủy chọn
         selectedCoord = nil
         legalTargetsForSelected = []
     }
 
-    /// Đi lại nước vừa đi (Undo).
     func undoLastTurn() {
         guard canUndo else { return }
         hintTask?.cancel()
+        fxTask?.cancel()
         suggestedMove = nil
         selectedCoord = nil
         legalTargetsForSelected = []
+        landingRipple = nil
+        captureBurst = nil
+        checkSplash = nil
 
-        // Trong chế độ Đấu Máy, lùi 2 nửa nước (cả nước máy lẫn nước bạn) để về đúng lượt bạn!
         let stepsBack = (mode.isVsAI && history.count >= 2 && boardState.currentTurn == .red) ? 2 : 1
         var targetSnap: CTHistorySnapshot?
         for _ in 0..<stepsBack {
@@ -179,7 +214,7 @@ final class CTViewModel: ObservableObject {
         }
         guard let snap = targetSnap else { return }
 
-        withAnimation(.easeInOut(duration: 0.22)) {
+        withAnimation(.easeInOut(duration: 0.28)) {
             boardState = snap.state
         }
         positionCounts = snap.positionCounts
@@ -190,7 +225,6 @@ final class CTViewModel: ObservableObject {
         CTHapticManager.shared.select()
     }
 
-    /// Gợi ý một nước đi hay cho người chơi hiện tại (chạy nền không giật giao diện).
     func requestHint() {
         guard isHumanInteractable else { return }
         hintTask?.cancel()
@@ -208,13 +242,12 @@ final class CTViewModel: ObservableObject {
             CTSoundManager.shared.play(.select, volume: 0.7)
             self.showBanner(
                 title: "Gợi ý: \(hint.vietnameseNotation)",
-                subtitle: "Chạm ô sáng để đi theo gợi ý",
+                subtitle: "Chạm vòng vàng để đi theo gợi ý",
                 isDanger: false
             )
         }
     }
 
-    /// Nhận thua ván hiện tại.
     func resignCurrentTurn() {
         guard hasStarted, !boardState.isGameOver else { return }
         stopAllTasks()
@@ -225,15 +258,15 @@ final class CTViewModel: ObservableObject {
         CTSoundManager.shared.play(.defeat, volume: 0.85)
     }
 
-    // MARK: - Internal Move & AI Flow
+    // MARK: - Animated Move Execution + Rich Capture & Check FX
 
     private func commitMove(_ move: CTMove) {
         hintTask?.cancel()
+        fxTask?.cancel()
         suggestedMove = nil
         selectedCoord = nil
         legalTargetsForSelected = []
 
-        // Lưu snapshot trước nước đi cho Undo
         history.append(CTHistorySnapshot(
             state: boardState,
             positionCounts: positionCounts,
@@ -249,55 +282,126 @@ final class CTViewModel: ObservableObject {
         let notationPrefix = move.piece.side == .red ? "Đỏ" : "Đen"
         moveNotations.append("\(boardState.moveCount + 1). \(notationPrefix): \(move.vietnameseNotation)")
 
-        withAnimation(.spring(response: 0.24, dampingFraction: 0.82)) {
+        // Pha 1: Nhấc quân cờ 3D & trượt mượt mà từ `from` -> `to` (0.32s)
+        movingPieceId = move.piece.id
+        withAnimation(.easeInOut(duration: 0.32)) {
             boardState = nextState
         }
 
-        // Kiểm tra Chiếu Tướng / Kết thúc ván + âm thanh gỗ chân thực
-        if let outcome = nextState.outcome {
-            clockTask?.cancel()
-            checkedSide = nil
-            switch outcome {
-            case let .checkmate(winner):
-                checkedSide = winner.opponent
-                let playerWon = !mode.isVsAI || winner == .red
-                CTSoundManager.shared.play(playerWon ? .victory : .defeat, volume: 0.95)
-                CTSoundManager.shared.playVoice(.chieuBi, volume: 0.95)
-                CTHapticManager.shared.gameOver(won: playerWon)
-            case let .stalemateLoss(winner), let .timeout(winner), let .resign(winner):
-                let playerWon = !mode.isVsAI || winner == .red
-                CTSoundManager.shared.play(playerWon ? .victory : .defeat, volume: 0.95)
-                CTHapticManager.shared.gameOver(won: playerWon)
-            case .draw:
-                CTSoundManager.shared.play(.move, volume: 0.85)
-                CTSoundManager.shared.playVoice(.hoaCo, volume: 0.92)
+        let opponentInCheck = !nextState.isGameOver && CTEngine.isInCheck(nextState.currentTurn, in: nextState)
+
+        // Pha 2: Đúng khoảnh khắc quân cờ hạ xuống mặt bàn gỗ -> Sóng gỗ, Ăn quân, Chiếu tướng, Rung nhẹ & Âm thanh!
+        fxTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 280_000_000)
+            guard let self, !Task.isCancelled else { return }
+
+            withAnimation(.spring(response: 0.18, dampingFraction: 0.72)) {
+                self.movingPieceId = nil
             }
-            return
+
+            // Sóng gỗ lan tỏa tại ô hạ quân
+            let ripple = CTLandingRipple(coord: move.to, isCapture: move.captured != nil, side: move.piece.side)
+            self.landingRipple = ripple
+
+            // Hiệu ứng Ăn Quân cực đã mắt!
+            if let cap = move.captured {
+                let burstLabel = "ĂN \(cap.type.vietnameseUpperBadge)!"
+                let burst = CTCaptureBurst(
+                    coord: move.to,
+                    capturedPiece: cap,
+                    attackerSide: move.piece.side,
+                    label: burstLabel
+                )
+                withAnimation(.spring(response: 0.25, dampingFraction: 0.65)) {
+                    self.captureBurst = burst
+                }
+                if cap.type == .chariot || cap.type == .cannon || cap.type == .horse {
+                    self.triggerBoardShake(intensity: 4.5)
+                }
+            }
+
+            // Xử lý kết thúc ván hoặc Chiếu Tướng
+            if let outcome = nextState.outcome {
+                self.clockTask?.cancel()
+                switch outcome {
+                case let .checkmate(winner):
+                    self.checkedSide = winner.opponent
+                    if let gCoord = CTEngine.generalCoord(for: winner.opponent, in: nextState) {
+                        withAnimation(.spring(response: 0.28, dampingFraction: 0.68)) {
+                            self.checkSplash = CTCheckSplash(targetGeneralCoord: gCoord, checkedSide: winner.opponent, isCheckmate: true)
+                        }
+                    }
+                    self.triggerBoardShake(intensity: 6.0)
+                    let playerWon = !self.mode.isVsAI || winner == .red
+                    CTSoundManager.shared.play(playerWon ? .victory : .defeat, volume: 0.95)
+                    CTSoundManager.shared.playVoice(.chieuBi, volume: 0.95)
+                    CTHapticManager.shared.gameOver(won: playerWon)
+                case let .stalemateLoss(winner), let .timeout(winner), let .resign(winner):
+                    let playerWon = !self.mode.isVsAI || winner == .red
+                    CTSoundManager.shared.play(playerWon ? .victory : .defeat, volume: 0.95)
+                    CTHapticManager.shared.gameOver(won: playerWon)
+                case .draw:
+                    CTSoundManager.shared.play(.move, volume: 0.85)
+                    CTSoundManager.shared.playVoice(.hoaCo, volume: 0.92)
+                }
+                return
+            }
+
+            self.checkedSide = opponentInCheck ? nextState.currentTurn : nil
+
+            if opponentInCheck {
+                CTSoundManager.shared.play(.check, volume: 0.96)
+                CTSoundManager.shared.playVoice(.chieuTuong, volume: 0.95)
+                CTHapticManager.shared.captureOrCheck()
+                self.triggerBoardShake(intensity: 5.5)
+
+                if let gCoord = CTEngine.generalCoord(for: nextState.currentTurn, in: nextState) {
+                    withAnimation(.spring(response: 0.26, dampingFraction: 0.68)) {
+                        self.checkSplash = CTCheckSplash(targetGeneralCoord: gCoord, checkedSide: nextState.currentTurn, isCheckmate: false)
+                    }
+                }
+            } else if move.captured != nil {
+                CTSoundManager.shared.play(.capture, volume: 0.94)
+                CTHapticManager.shared.captureOrCheck()
+            } else {
+                CTSoundManager.shared.play(.move, volume: 0.92)
+                CTHapticManager.shared.move()
+            }
+
+            // Nếu đang Đấu Máy và tới lượt Đen -> AI suy nghĩ mượt trên luồng nền
+            if self.mode.isVsAI && nextState.currentTurn == .black {
+                self.scheduleAIMove()
+            }
+
+            // Thu dọn sóng hạ quân / tia ăn quân / biểu ngữ Chiếu Tướng sau khi diễn hoạt xong
+            try? await Task.sleep(nanoseconds: 950_000_000)
+            guard !Task.isCancelled else { return }
+            if self.landingRipple?.id == ripple.id {
+                self.landingRipple = nil
+            }
+            if let b = self.captureBurst, b.coord == move.to {
+                withAnimation(.easeOut(duration: 0.25)) {
+                    self.captureBurst = nil
+                }
+            }
+            if let s = self.checkSplash, !s.isCheckmate {
+                withAnimation(.easeOut(duration: 0.28)) {
+                    self.checkSplash = nil
+                }
+            }
         }
+    }
 
-        let opponentInCheck = CTEngine.isInCheck(nextState.currentTurn, in: nextState)
-        checkedSide = opponentInCheck ? nextState.currentTurn : nil
-
-        if opponentInCheck {
-            CTSoundManager.shared.play(.check, volume: 0.95)
-            CTSoundManager.shared.playVoice(.chieuTuong, volume: 0.94)
-            CTHapticManager.shared.captureOrCheck()
-            showBanner(
-                title: "CHIẾU TƯỚNG!",
-                subtitle: "\(nextState.currentTurn.displayName) đang bị chiếu — phải hóa giải ngay",
-                isDanger: true
-            )
-        } else if move.captured != nil {
-            CTSoundManager.shared.play(.capture, volume: 0.92)
-            CTHapticManager.shared.captureOrCheck()
-        } else {
-            CTSoundManager.shared.play(.move, volume: 0.90)
-            CTHapticManager.shared.move()
-        }
-
-        // Nếu đang Đấu Máy và tới lượt Đen -> AI suy nghĩ trên luồng nền
-        if mode.isVsAI && nextState.currentTurn == .black {
-            scheduleAIMove()
+    private func triggerBoardShake(intensity: CGFloat) {
+        Task { [weak self] in
+            let offsets: [CGFloat] = [-intensity, intensity * 0.8, -intensity * 0.5, intensity * 0.25, 0]
+            for val in offsets {
+                guard let self else { return }
+                withAnimation(.linear(duration: 0.042)) {
+                    self.boardShakeOffset = val
+                }
+                try? await Task.sleep(nanoseconds: 42_000_000)
+            }
         }
     }
 
@@ -308,14 +412,13 @@ final class CTViewModel: ObservableObject {
         let diff = mode.aiDifficulty
 
         aiTask = Task { [weak self] in
-            // Nghỉ nhẹ 260ms để người chơi kịp nhìn nước đi của mình trước khi máy phản đòn
             let start = Date()
             let chosen = await Task.detached(priority: .userInitiated) {
                 CTAI.bestMove(for: snapshot, difficulty: diff)
             }.value
             let elapsed = Date().timeIntervalSince(start)
-            if elapsed < 0.32 {
-                let remainingNs = UInt64((0.32 - elapsed) * 1_000_000_000)
+            if elapsed < 0.36 {
+                let remainingNs = UInt64((0.36 - elapsed) * 1_000_000_000)
                 try? await Task.sleep(nanoseconds: remainingNs)
             }
             guard let self, !Task.isCancelled else { return }
@@ -387,5 +490,7 @@ final class CTViewModel: ObservableObject {
         clockTask = nil
         bannerTask?.cancel()
         bannerTask = nil
+        fxTask?.cancel()
+        fxTask = nil
     }
 }

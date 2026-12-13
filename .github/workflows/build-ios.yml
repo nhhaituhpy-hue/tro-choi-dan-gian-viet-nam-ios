@@ -67,6 +67,7 @@ jobs:
           test -f "$APP_PATH/cn_kick.wav"
           test -f "$APP_PATH/ct_move.wav"
           test -f "$APP_PATH/ct_check.wav"
+          test -f "$APP_PATH/CTHanThuBrush.ttf"
           test -f "$APP_PATH/voice_quan_a.mp3"
           test -f "$APP_PATH/voice_double_a.mp3"
           test -f "$APP_PATH/voice_chat_heo.mp3"
