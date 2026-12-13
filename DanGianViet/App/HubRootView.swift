@@ -1,0 +1,150 @@
+import SwiftUI
+
+/// Bộ điều hướng trung tâm của ứng dụng Trò Chơi Dân Gian Việt Nam (Ô Ăn Quan + Bầu Cua + Tiến Lên Miền Nam),
+/// quản lý chuyển đổi mượt giữa 3 trò chơi và điều phối âm thanh nền không bao giờ chồng nhạc.
+struct HubRootView: View {
+    @State private var activeGame: FolkGameDestination? = nil
+    @Environment(\.scenePhase) private var scenePhase
+
+    var body: some View {
+        ZStack {
+            switch activeGame {
+            case nil:
+                HubHomeView { selected in
+                    withAnimation(.easeInOut(duration: 0.28)) {
+                        activeGame = selected
+                    }
+                }
+                .transition(.opacity)
+
+            case .oAnQuan:
+                OAnQuanContainerView {
+                    withAnimation(.easeInOut(duration: 0.28)) {
+                        activeGame = nil
+                    }
+                }
+                .transition(.opacity)
+
+            case .bauCua:
+                BauCuaContainerView {
+                    withAnimation(.easeInOut(duration: 0.28)) {
+                        activeGame = nil
+                    }
+                }
+                .transition(.opacity)
+
+            case .tienLen:
+                TienLenContainerView {
+                    withAnimation(.easeInOut(duration: 0.28)) {
+                        activeGame = nil
+                    }
+                }
+                .transition(.opacity)
+            }
+        }
+        .preferredColorScheme(.dark)
+        .onAppear {
+            syncAudioForActiveGame(activeGame, isSceneActive: true)
+        }
+        .onChange(of: activeGame) { newGame in
+            syncAudioForActiveGame(newGame, isSceneActive: scenePhase == .active)
+        }
+        .onChange(of: scenePhase) { phase in
+            syncAudioForActiveGame(activeGame, isSceneActive: phase == .active)
+        }
+    }
+
+    private func syncAudioForActiveGame(_ game: FolkGameDestination?, isSceneActive: Bool) {
+        let isOAQ = (game == .oAnQuan)
+        // Ô Ăn Quan dùng nhạc nền làng quê riêng (`bgm_village.wav`), Sảnh + Bầu Cua + Tiến Lên dùng chung 4 bản Sáo Trúc!
+        HubFluteBGMPlayer.shared.setSuspendedForOAnQuan(isOAQ)
+        HubFluteBGMPlayer.shared.setSceneActive(isSceneActive)
+        OAQSoundManager.shared.handleAppSceneActive(isSceneActive && isOAQ)
+        BCSoundManager.shared.handleAppSceneActive(isSceneActive && game == .bauCua)
+        TLSoundManager.shared.handleAppSceneActive(isSceneActive && game == .tienLen)
+    }
+}
+
+// MARK: - Container Wrappers cho từng trò chơi
+
+private struct OAnQuanContainerView: View {
+    @StateObject private var settings = OAQSettingsStore()
+    @State private var activeMode: GameMode? = nil
+    let onReturnToHub: () -> Void
+
+    var body: some View {
+        ZStack {
+            if let mode = activeMode {
+                OAQGameView(mode: mode, settings: settings) {
+                    withAnimation(.easeInOut(duration: 0.26)) { activeMode = nil }
+                }
+                .id(mode)
+                .transition(.opacity)
+            } else {
+                OAQMainMenuView(
+                    settings: settings,
+                    onStartGame: { selectedMode in
+                        withAnimation(.easeInOut(duration: 0.26)) { activeMode = selectedMode }
+                    },
+                    onReturnToHub: onReturnToHub
+                )
+                .transition(.opacity)
+            }
+        }
+    }
+}
+
+private struct BauCuaContainerView: View {
+    @StateObject private var settings = BCSettingsStore()
+    @State private var isPlaying = false
+    let onReturnToHub: () -> Void
+
+    var body: some View {
+        ZStack {
+            if isPlaying {
+                BCGameView(settings: settings) {
+                    BCSoundManager.shared.stopVoices()
+                    withAnimation(.easeInOut(duration: 0.26)) { isPlaying = false }
+                }
+                .transition(.opacity)
+            } else {
+                BCMainMenuView(
+                    settings: settings,
+                    onEnterCourtyard: {
+                        withAnimation(.easeInOut(duration: 0.26)) { isPlaying = true }
+                    },
+                    onReturnToHub: onReturnToHub
+                )
+                .transition(.opacity)
+            }
+        }
+    }
+}
+
+private struct TienLenContainerView: View {
+    @StateObject private var settings = TLSettingsStore()
+    @State private var activeDifficulty: TLAIDifficulty? = nil
+    let onReturnToHub: () -> Void
+
+    var body: some View {
+        ZStack {
+            if let diff = activeDifficulty {
+                TLGameView(difficulty: diff, settings: settings) {
+                    TLSoundManager.shared.stopVoices()
+                    withAnimation(.easeInOut(duration: 0.26)) { activeDifficulty = nil }
+                }
+                .id(diff)
+                .transition(.opacity)
+            } else {
+                TLMainMenuView(
+                    settings: settings,
+                    onStartGame: { chosen in
+                        withAnimation(.easeInOut(duration: 0.26)) { activeDifficulty = chosen }
+                    },
+                    onReturnToHub: onReturnToHub
+                )
+                .transition(.opacity)
+            }
+        }
+    }
+}

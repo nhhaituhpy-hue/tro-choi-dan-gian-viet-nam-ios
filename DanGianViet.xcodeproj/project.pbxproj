@@ -1,0 +1,1132 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		FD9136656F112CE663BC3606 /* DanGianVietApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A28FA03C9FDE0E17442BCA4 /* DanGianVietApp.swift */; };
+		0F527BD92B915AE8787188B4 /* HubRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F37136AC52B7CEB4A784D534 /* HubRootView.swift */; };
+		417697D91044EFF2298DDFDD /* BauCuaEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B218B9D666E58022821AC6D8 /* BauCuaEngine.swift */; };
+		40C19EA5ABC45B1C351762BD /* BowlPhase.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D71E28A2A94529ED3C3D8CF /* BowlPhase.swift */; };
+		B7541AC8A2C65E31A2CAE292 /* Mascot.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA6D70C4689291F5D3379ED9 /* Mascot.swift */; };
+		BD8FCF4ECDC358D959F91605 /* RollResult.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED2F5CFEC12F3CB78612EDDC /* RollResult.swift */; };
+		6AFEE3B24C5EFA5D78F534D3 /* HapticManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32E7CFF9C695FEBA7CAF152A /* HapticManager.swift */; };
+		420B3255C27E2C0D47F82689 /* SettingsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 839F8C3869EC89283BA5E1E0 /* SettingsStore.swift */; };
+		399A13227C4F2C9C3D5AB03F /* SoundManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61C66B8D96782C2FE14F2B8C /* SoundManager.swift */; };
+		6B99EE6ECAF4927E8A31704C /* BauCuaViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E3F289CB682EB539A7D2896 /* BauCuaViewModel.swift */; };
+		608B47C3E6A183EF5CDD055E /* BanyanShadowOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47B080234F5E83FA7B6323EF /* BanyanShadowOverlay.swift */; };
+		D03AC919132D09E709190DA2 /* CelebrationOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9A6999F84D627E8D11A0433 /* CelebrationOverlayView.swift */; };
+		D028EFA3FD08EEC36AF0D75B /* GameView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C32CFEE3EAEA51D8896738C /* GameView.swift */; };
+		976B4B1931EABC82AE6E2A4A /* PorcelainStageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B1AA0D7A04F0AD07736D577 /* PorcelainStageView.swift */; };
+		124EDB92E550AB265DED1C61 /* ShakeDetectorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E788EE62329A8833AD25B4E6 /* ShakeDetectorView.swift */; };
+		24AC8FF75C4C276D4F12336B /* MainMenuView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07C119693AB2F43B7EDA4AC4 /* MainMenuView.swift */; };
+		8CD5B5978DE664DFC2F56F1B /* RulesGuideView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE94BF29312046ABE69C2B16 /* RulesGuideView.swift */; };
+		A7877D53ADF203B30000D5DE /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67AC0A6EC32C028844F6605B /* SettingsView.swift */; };
+		5925BD24C62D33CF28FE4FF1 /* AIEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC146F213E3E92233D631A79 /* AIEngine.swift */; };
+		19063CADB6C4DC6831996FB4 /* GameEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AA370ABFA163D04CC54D62F /* GameEngine.swift */; };
+		7D6D05FA3F660EB5364DEB0E /* BoardState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 853E05E3F36DD844770FE806 /* BoardState.swift */; };
+		563399A5C07C75F20A320A4C /* GameMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA83007A7A568561CD022B4B /* GameMode.swift */; };
+		8B75B45E6C0D84B4B8ED99D3 /* GameRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FB14CFAF3F433A343A890B7 /* GameRules.swift */; };
+		528E122CCF756AF3257E9352 /* MoveStep.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D7BE797A5B5552867B3A9C3 /* MoveStep.swift */; };
+		65D1E9C2E79DCF57A117FECE /* Pit.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8F25B5640AD6B8C7118C9B9 /* Pit.swift */; };
+		1E95E0C351DF4E5D2F3D866F /* Player.swift in Sources */ = {isa = PBXBuildFile; fileRef = CADCC342D690DCAECC1E26C9 /* Player.swift */; };
+		EFBF6E7A11BC83F2F8E35506 /* HapticManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED64CB6D3DF284FA50D62390 /* HapticManager.swift */; };
+		3452444713CA524B4B6CCE95 /* SettingsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8792833AEDB4E5C4BFE83B8C /* SettingsStore.swift */; };
+		426390E73D66E0F3D08257CE /* SoundManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87D1E09D9F4F91A791406970 /* SoundManager.swift */; };
+		88A38077A2F6A302B4CD183C /* GameViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7290A6023A22A373AF4C7BB /* GameViewModel.swift */; };
+		9FC5E9108AC27EFFFB1E2A4E /* AnimationOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B87CC38BAD8A73875014128D /* AnimationOverlayView.swift */; };
+		8ABC426F76078B8A570E0ED2 /* BoardCoordinateSpace.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7538CBF5E9C44BB7B8ADBF7 /* BoardCoordinateSpace.swift */; };
+		EC0A35E8348B21B6CE55A3B9 /* BoardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96679FBEF139BA0062691A5F /* BoardView.swift */; };
+		FB1DA1A1CBB67FAAB419BC1F /* GameOverOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A16FA773A98984BC62E8991B /* GameOverOverlayView.swift */; };
+		95C9BCBAC651ECB4229883BD /* GameView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACBEE89198841F3B14C5F608 /* GameView.swift */; };
+		1E2397AC08DB7C969C5341B9 /* PitView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 106C0972530E6B4547B837F0 /* PitView.swift */; };
+		E5F8D9ADBF1B7D27001574A1 /* PlayerBasketView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4116B03AD5730F264438C39 /* PlayerBasketView.swift */; };
+		43FC26B40445E064509EF5E8 /* StoneRenderers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28109D9361C2B90B6D36B906 /* StoneRenderers.swift */; };
+		3F65A8024FDF7F0C1276961C /* MainMenuView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D0DBE706F0F14B14EE4F865 /* MainMenuView.swift */; };
+		02C59DB09958254B7D0D6D94 /* RulesGuideView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04C64B550DB67E47BCF460AA /* RulesGuideView.swift */; };
+		3FA75E7C0424F7F4970E3772 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 625D0DB9B7374C7112519304 /* SettingsView.swift */; };
+		87ECE7897DFD5F42C1A1F3CE /* TienLenAI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FF107F6AA09DC97391F64EF /* TienLenAI.swift */; };
+		FCAB55EDA0000551F0D22A70 /* TienLenRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A61A121D330E4DDD9C5BBEC /* TienLenRules.swift */; };
+		AC07CFB21D9DD6EE1224A62D /* Card.swift in Sources */ = {isa = PBXBuildFile; fileRef = A14F0CAF60597E647802DDFD /* Card.swift */; };
+		C5FFF98D3D0DDDBFC692891D /* CardCombo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F88F39495EECF4FEC42128D /* CardCombo.swift */; };
+		29A60FC30DDDCA5746332215 /* GameModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B325FDF0B90305DA19475BF /* GameModels.swift */; };
+		F9D66D395E957864945FA8C4 /* HapticManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7365FC17C80BBAB26A089EBA /* HapticManager.swift */; };
+		9C77B11D4474D737CFEC0D88 /* SettingsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22835E15CEB5066E948952CD /* SettingsStore.swift */; };
+		B464ACB4CA3E978EB81787FF /* SoundManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2FEF6A9B4EE41648C957554C /* SoundManager.swift */; };
+		93051C7DFFF6C5801BCBF717 /* TienLenViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06F6F5333511E9618180E597 /* TienLenViewModel.swift */; };
+		94C178C81BF22A58929ED11A /* GameView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE17C52E78DF32DD3AF655FE /* GameView.swift */; };
+		17D5C2A89E7352CDEB9AD072 /* PlayingCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA565CE453DCB45F885E2676 /* PlayingCardView.swift */; };
+		1C3B014F4EEB12D6A7F24093 /* RoundSettlementOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 741C8158ED90080ACB4134D8 /* RoundSettlementOverlayView.swift */; };
+		5EBDEF27A6936770EE5D46C5 /* MainMenuView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A8150BDBD95D45E5B91F5E7 /* MainMenuView.swift */; };
+		47AB0D22538E319470F51644 /* RulesGuideView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AE1AD1723DAC3E3BE9A2546 /* RulesGuideView.swift */; };
+		1885AD6DF1833A7F43BACDD6 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59F90D46ABF01ADB7593A3DA /* SettingsView.swift */; };
+		48A4CAA43E226FF364252992 /* HubHomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56EA67C20C9A03235EC2845D /* HubHomeView.swift */; };
+		9DA8538A3BE7DA2E2D36605A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = FD9C500FC20D75B6A3EB9276 /* Assets.xcassets */; };
+		A6C7901ABF39B7BEAFA055BF /* bgm_flute_1.wav in Resources */ = {isa = PBXBuildFile; fileRef = CB5F2DDAEDB353A3EEE02945 /* bgm_flute_1.wav */; };
+		651636348FB65F3C0BBD9492 /* bgm_flute_2.wav in Resources */ = {isa = PBXBuildFile; fileRef = 735F8F96FE0CB27A8954CFAF /* bgm_flute_2.wav */; };
+		B545E9A2A23DBB104BB0A156 /* bgm_flute_3.wav in Resources */ = {isa = PBXBuildFile; fileRef = 1408728000E86215D82C3E27 /* bgm_flute_3.wav */; };
+		74B7D705BF271372CBCC336A /* bgm_flute_4.wav in Resources */ = {isa = PBXBuildFile; fileRef = FBE1FC0B388631D8152E2CB1 /* bgm_flute_4.wav */; };
+		BA522B08150A30E92A1F0E0D /* bgm_village.wav in Resources */ = {isa = PBXBuildFile; fileRef = B43C2B7303BD29262E5D571A /* bgm_village.wav */; };
+		33ABA75A4011F5E7592C9036 /* bowl_shake.wav in Resources */ = {isa = PBXBuildFile; fileRef = 48AE566E643A846D9ED7F151 /* bowl_shake.wav */; };
+		9D3F62599C6F6DC16E20AC6F /* capture_combo_2.wav in Resources */ = {isa = PBXBuildFile; fileRef = 5E79C394A2B88A58AB17BF17 /* capture_combo_2.wav */; };
+		D281AD90FD046E62DF80F3FF /* capture_combo_3.wav in Resources */ = {isa = PBXBuildFile; fileRef = 72580F9430CDA75E89F60915 /* capture_combo_3.wav */; };
+		DBDA394E5FAF49FE28FFA2A2 /* card_chop.wav in Resources */ = {isa = PBXBuildFile; fileRef = 66C22159F9C506C53D6956CA /* card_chop.wav */; };
+		915C641965903E25B4F686F6 /* card_deal.wav in Resources */ = {isa = PBXBuildFile; fileRef = FFC8B004403AB9757D2A0D1B /* card_deal.wav */; };
+		0AE736AAF18637B4A9083242 /* card_lose.wav in Resources */ = {isa = PBXBuildFile; fileRef = 7F92AEA5633C6FB4D2DAB6EC /* card_lose.wav */; };
+		9E0F80FA9B7F4941D7794683 /* card_pass.wav in Resources */ = {isa = PBXBuildFile; fileRef = 6578F2D40CFC9BD780CEFE9B /* card_pass.wav */; };
+		E2BD1C4EBBC8ADC7166E7EE5 /* card_play.wav in Resources */ = {isa = PBXBuildFile; fileRef = 5314EED5DC661C26205B8A5A /* card_play.wav */; };
+		FB83921761DA5ECFC6F673CF /* card_select.wav in Resources */ = {isa = PBXBuildFile; fileRef = 6A1709B2B20291EAF58C84B8 /* card_select.wav */; };
+		BA4CC9A435C940187B37F0F4 /* card_win.wav in Resources */ = {isa = PBXBuildFile; fileRef = 80C3D3B8F05AC7C68755B33B /* card_win.wav */; };
+		015BFB333136067357302CFD /* cheer_double.wav in Resources */ = {isa = PBXBuildFile; fileRef = 85F179DF49DCF74D04EC07A4 /* cheer_double.wav */; };
+		09458DD76472FC9717EE083A /* cheer_triple.wav in Resources */ = {isa = PBXBuildFile; fileRef = 27427D390C7AF6EF45CD441B /* cheer_triple.wav */; };
+		90B5C1BF3A431C101B24D56C /* defeat.wav in Resources */ = {isa = PBXBuildFile; fileRef = 410DAA3EAE3D6E5D9F3921DA /* defeat.wav */; };
+		3F561ED444C683B6DB0C520E /* lid_close.wav in Resources */ = {isa = PBXBuildFile; fileRef = 6A7AC993F9B1EEE163E0232C /* lid_close.wav */; };
+		C71F9EF5449FC982534F86FE /* lid_open.wav in Resources */ = {isa = PBXBuildFile; fileRef = F21F212616B0CD45195447D0 /* lid_open.wav */; };
+		78D370B9FB4A35EF255D19CB /* quan_capture.wav in Resources */ = {isa = PBXBuildFile; fileRef = 9979D5FD65957B215F5184F4 /* quan_capture.wav */; };
+		E62FE4AC5CDDF354B5043AFE /* quan_combo_capture.wav in Resources */ = {isa = PBXBuildFile; fileRef = B5BDC20D39BF12E48B3805EE /* quan_combo_capture.wav */; };
+		0A8C241DC0F7C8920695DE7A /* result_normal.wav in Resources */ = {isa = PBXBuildFile; fileRef = D1D257340261104C464DB0E0 /* result_normal.wav */; };
+		976A13B16EE36A87293BC531 /* scatter_refill.wav in Resources */ = {isa = PBXBuildFile; fileRef = CAE59B6DFF719EA546C5FB40 /* scatter_refill.wav */; };
+		CB8D4E9490E7FB3944A928C5 /* stone_capture.wav in Resources */ = {isa = PBXBuildFile; fileRef = 813EE4F3941DA3757D8B98CD /* stone_capture.wav */; };
+		F1756101F0DB5BC13A1FA8E7 /* stone_drop_1.wav in Resources */ = {isa = PBXBuildFile; fileRef = CC03D97D37157324829B7EE8 /* stone_drop_1.wav */; };
+		B195DEAA4B2730775438860A /* stone_drop_2.wav in Resources */ = {isa = PBXBuildFile; fileRef = 27B03DF908C45DB0CBA22F40 /* stone_drop_2.wav */; };
+		34B29B8EA868E651CFE3D3D2 /* stone_drop_3.wav in Resources */ = {isa = PBXBuildFile; fileRef = 83031BEE42CA3B8F882585E1 /* stone_drop_3.wav */; };
+		74B342F41238D9F134E7A38B /* stone_pickup.wav in Resources */ = {isa = PBXBuildFile; fileRef = 1170FFC76FC6748BD6FBE8E7 /* stone_pickup.wav */; };
+		3791EDF353E5A22A7B972F7E /* turn_switch.wav in Resources */ = {isa = PBXBuildFile; fileRef = 868C341BD7584157E81111E0 /* turn_switch.wav */; };
+		05EEB1DE432BEAB8E9F3CEAE /* ui_tap.wav in Resources */ = {isa = PBXBuildFile; fileRef = 5E2FDD0691779D53904DFC9C /* ui_tap.wav */; };
+		8C5959273BA6704D22DD69FC /* victory.wav in Resources */ = {isa = PBXBuildFile; fileRef = 9A3016FC267A45175E50D1DA /* victory.wav */; };
+		DA3603BBB960987889A57B85 /* voice_chat_chong.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = CE45A6A1967059614C80EE8C /* voice_chat_chong.mp3 */; };
+		9D34BD273BCFD457008492BD /* voice_chat_doi_heo.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 9FE53ADC62A4FEAF037DEB91 /* voice_chat_doi_heo.mp3 */; };
+		39B716EA1FA1839956D2D552 /* voice_chat_heo.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 72245CF2D2D60AF869B1827B /* voice_chat_heo.mp3 */; };
+		4F599FEE16C9B54CCA0448B4 /* voice_combo_2_a.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = DE512E4A9A2CCC31534506B0 /* voice_combo_2_a.mp3 */; };
+		8266DAAA3DF40CE5B22B5D45 /* voice_combo_2_b.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 938F7ED74963663EF9B8BA7D /* voice_combo_2_b.mp3 */; };
+		F8E29F9FB41DF21F66E4615E /* voice_combo_3_a.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = AE3E71098C286FEF2DE58415 /* voice_combo_3_a.mp3 */; };
+		353DE892293412B21A53C595 /* voice_combo_3_b.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 018690BE70301A27BBC85D7E /* voice_combo_3_b.mp3 */; };
+		7000C5851603E1C6F4D21309 /* voice_double_a.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 682E6C6648E6FFE92E1608D5 /* voice_double_a.mp3 */; };
+		4F5D5F589A2C5CAFE22268E2 /* voice_double_b.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 03487D7E6C150ED49906B854 /* voice_double_b.mp3 */; };
+		996255EAA5848317BC4167D2 /* voice_draw.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 071877F62469504E256C62DF /* voice_draw.mp3 */; };
+		BCEDE13127710FB4A38E7741 /* voice_lose_ai.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 7D40D9B5DE0B1D0281442799 /* voice_lose_ai.mp3 */; };
+		3C7668C1EBEE217EB18FE695 /* voice_nhat.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 13342F3B072216A7A1FCDDF9 /* voice_nhat.mp3 */; };
+		90E1E0B9B34C724124AFF25E /* voice_quan_a.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = A765FB376DEF3D14033B0D00 /* voice_quan_a.mp3 */; };
+		CE5EE73881BFD343FABB152D /* voice_quan_b.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 54767E6D2CD0CCB344DA091D /* voice_quan_b.mp3 */; };
+		16BA6D9FF3DF6E8D4A9758BE /* voice_quan_combo.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = B6152B195280A883CA866639 /* voice_quan_combo.mp3 */; };
+		F77B1EACD922EABB54072268 /* voice_toi_trang.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 2ABF62F433A4B83FDD9A6D3C /* voice_toi_trang.mp3 */; };
+		93D522DC8431611900D1F97C /* voice_triple_a.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = F34AC9C89FE7A8A9949C0018 /* voice_triple_a.mp3 */; };
+		7C9A60D52DC19ADC7EF26CDC /* voice_triple_b.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 96A78B92C879C41AA07AA908 /* voice_triple_b.mp3 */; };
+		8C527AC7EDB896BD3180FBC7 /* voice_ung_heo.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 5A44604819ED26D5CD4CF84C /* voice_ung_heo.mp3 */; };
+		83D9615F2A893B8D3B14C746 /* voice_win_match.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 9BC20F1E6749DBC6E253FBBD /* voice_win_match.mp3 */; };
+		553CB0E3D8DA0842BE87D989 /* voice_win_round_a.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = AF04CF17A010F00D80FB2E25 /* voice_win_round_a.mp3 */; };
+		39896DE8C2FD0F470161AC3B /* voice_win_round_b.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 6898277002E4D96706798A96 /* voice_win_round_b.mp3 */; };
+		32B914AAA7EC38F8785B1F19 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A14B5083A4DF59CC8C79787A /* PrivacyInfo.xcprivacy */; };
+		493BBE9A725C8E325C60C003 /* FolkDialogOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 623476EAE2DA7EE23AA01F3E /* FolkDialogOverlay.swift */; };
+		042762164922E212085DB4AB /* FolkTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0515094DD5079A1C456BDF6 /* FolkTheme.swift */; };
+		1BD09E6863F2BCE282655FD2 /* HubFluteBGMPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD7047A53880B1E7AF9008EC /* HubFluteBGMPlayer.swift */; };
+		64250A546D1DF6B66C3F3060 /* BauCuaEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3ECA0F2A11833DE492FA4A16 /* BauCuaEngineTests.swift */; };
+		14131AD949EF04AB6F5F1BD1 /* OAnQuanEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BE69E5FE620FFB630BE1634 /* OAnQuanEngineTests.swift */; };
+		3E4F48F1D323275794020480 /* TienLenEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D14AA9751438BA0665E66C7 /* TienLenEngineTests.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		B961E2BB05A1AF92DDFD5291 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 7E4BEFCE3EAE1A06C08C9E37 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = EE268CFA40345D36E03C890A;
+			remoteInfo = DanGianViet;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		4A28FA03C9FDE0E17442BCA4 /* DanGianVietApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DanGianVietApp.swift"; sourceTree = "<group>"; };
+		F37136AC52B7CEB4A784D534 /* HubRootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "HubRootView.swift"; sourceTree = "<group>"; };
+		B218B9D666E58022821AC6D8 /* BauCuaEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BauCuaEngine.swift"; sourceTree = "<group>"; };
+		8D71E28A2A94529ED3C3D8CF /* BowlPhase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BowlPhase.swift"; sourceTree = "<group>"; };
+		EA6D70C4689291F5D3379ED9 /* Mascot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Mascot.swift"; sourceTree = "<group>"; };
+		ED2F5CFEC12F3CB78612EDDC /* RollResult.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RollResult.swift"; sourceTree = "<group>"; };
+		32E7CFF9C695FEBA7CAF152A /* HapticManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "HapticManager.swift"; sourceTree = "<group>"; };
+		839F8C3869EC89283BA5E1E0 /* SettingsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SettingsStore.swift"; sourceTree = "<group>"; };
+		61C66B8D96782C2FE14F2B8C /* SoundManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SoundManager.swift"; sourceTree = "<group>"; };
+		2E3F289CB682EB539A7D2896 /* BauCuaViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BauCuaViewModel.swift"; sourceTree = "<group>"; };
+		47B080234F5E83FA7B6323EF /* BanyanShadowOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BanyanShadowOverlay.swift"; sourceTree = "<group>"; };
+		E9A6999F84D627E8D11A0433 /* CelebrationOverlayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CelebrationOverlayView.swift"; sourceTree = "<group>"; };
+		4C32CFEE3EAEA51D8896738C /* GameView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "GameView.swift"; sourceTree = "<group>"; };
+		1B1AA0D7A04F0AD07736D577 /* PorcelainStageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PorcelainStageView.swift"; sourceTree = "<group>"; };
+		E788EE62329A8833AD25B4E6 /* ShakeDetectorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ShakeDetectorView.swift"; sourceTree = "<group>"; };
+		07C119693AB2F43B7EDA4AC4 /* MainMenuView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MainMenuView.swift"; sourceTree = "<group>"; };
+		FE94BF29312046ABE69C2B16 /* RulesGuideView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RulesGuideView.swift"; sourceTree = "<group>"; };
+		67AC0A6EC32C028844F6605B /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SettingsView.swift"; sourceTree = "<group>"; };
+		FC146F213E3E92233D631A79 /* AIEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AIEngine.swift"; sourceTree = "<group>"; };
+		8AA370ABFA163D04CC54D62F /* GameEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "GameEngine.swift"; sourceTree = "<group>"; };
+		853E05E3F36DD844770FE806 /* BoardState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BoardState.swift"; sourceTree = "<group>"; };
+		FA83007A7A568561CD022B4B /* GameMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "GameMode.swift"; sourceTree = "<group>"; };
+		4FB14CFAF3F433A343A890B7 /* GameRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "GameRules.swift"; sourceTree = "<group>"; };
+		6D7BE797A5B5552867B3A9C3 /* MoveStep.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MoveStep.swift"; sourceTree = "<group>"; };
+		E8F25B5640AD6B8C7118C9B9 /* Pit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Pit.swift"; sourceTree = "<group>"; };
+		CADCC342D690DCAECC1E26C9 /* Player.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Player.swift"; sourceTree = "<group>"; };
+		ED64CB6D3DF284FA50D62390 /* HapticManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "HapticManager.swift"; sourceTree = "<group>"; };
+		8792833AEDB4E5C4BFE83B8C /* SettingsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SettingsStore.swift"; sourceTree = "<group>"; };
+		87D1E09D9F4F91A791406970 /* SoundManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SoundManager.swift"; sourceTree = "<group>"; };
+		C7290A6023A22A373AF4C7BB /* GameViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "GameViewModel.swift"; sourceTree = "<group>"; };
+		B87CC38BAD8A73875014128D /* AnimationOverlayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AnimationOverlayView.swift"; sourceTree = "<group>"; };
+		C7538CBF5E9C44BB7B8ADBF7 /* BoardCoordinateSpace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BoardCoordinateSpace.swift"; sourceTree = "<group>"; };
+		96679FBEF139BA0062691A5F /* BoardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BoardView.swift"; sourceTree = "<group>"; };
+		A16FA773A98984BC62E8991B /* GameOverOverlayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "GameOverOverlayView.swift"; sourceTree = "<group>"; };
+		ACBEE89198841F3B14C5F608 /* GameView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "GameView.swift"; sourceTree = "<group>"; };
+		106C0972530E6B4547B837F0 /* PitView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PitView.swift"; sourceTree = "<group>"; };
+		B4116B03AD5730F264438C39 /* PlayerBasketView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PlayerBasketView.swift"; sourceTree = "<group>"; };
+		28109D9361C2B90B6D36B906 /* StoneRenderers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StoneRenderers.swift"; sourceTree = "<group>"; };
+		3D0DBE706F0F14B14EE4F865 /* MainMenuView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MainMenuView.swift"; sourceTree = "<group>"; };
+		04C64B550DB67E47BCF460AA /* RulesGuideView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RulesGuideView.swift"; sourceTree = "<group>"; };
+		625D0DB9B7374C7112519304 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SettingsView.swift"; sourceTree = "<group>"; };
+		7FF107F6AA09DC97391F64EF /* TienLenAI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TienLenAI.swift"; sourceTree = "<group>"; };
+		0A61A121D330E4DDD9C5BBEC /* TienLenRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TienLenRules.swift"; sourceTree = "<group>"; };
+		A14F0CAF60597E647802DDFD /* Card.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Card.swift"; sourceTree = "<group>"; };
+		9F88F39495EECF4FEC42128D /* CardCombo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CardCombo.swift"; sourceTree = "<group>"; };
+		9B325FDF0B90305DA19475BF /* GameModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "GameModels.swift"; sourceTree = "<group>"; };
+		7365FC17C80BBAB26A089EBA /* HapticManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "HapticManager.swift"; sourceTree = "<group>"; };
+		22835E15CEB5066E948952CD /* SettingsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SettingsStore.swift"; sourceTree = "<group>"; };
+		2FEF6A9B4EE41648C957554C /* SoundManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SoundManager.swift"; sourceTree = "<group>"; };
+		06F6F5333511E9618180E597 /* TienLenViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TienLenViewModel.swift"; sourceTree = "<group>"; };
+		CE17C52E78DF32DD3AF655FE /* GameView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "GameView.swift"; sourceTree = "<group>"; };
+		EA565CE453DCB45F885E2676 /* PlayingCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PlayingCardView.swift"; sourceTree = "<group>"; };
+		741C8158ED90080ACB4134D8 /* RoundSettlementOverlayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RoundSettlementOverlayView.swift"; sourceTree = "<group>"; };
+		7A8150BDBD95D45E5B91F5E7 /* MainMenuView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MainMenuView.swift"; sourceTree = "<group>"; };
+		6AE1AD1723DAC3E3BE9A2546 /* RulesGuideView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RulesGuideView.swift"; sourceTree = "<group>"; };
+		59F90D46ABF01ADB7593A3DA /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SettingsView.swift"; sourceTree = "<group>"; };
+		56EA67C20C9A03235EC2845D /* HubHomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "HubHomeView.swift"; sourceTree = "<group>"; };
+		FD9C500FC20D75B6A3EB9276 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Assets.xcassets"; sourceTree = "<group>"; };
+		CB5F2DDAEDB353A3EEE02945 /* bgm_flute_1.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "bgm_flute_1.wav"; sourceTree = "<group>"; };
+		735F8F96FE0CB27A8954CFAF /* bgm_flute_2.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "bgm_flute_2.wav"; sourceTree = "<group>"; };
+		1408728000E86215D82C3E27 /* bgm_flute_3.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "bgm_flute_3.wav"; sourceTree = "<group>"; };
+		FBE1FC0B388631D8152E2CB1 /* bgm_flute_4.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "bgm_flute_4.wav"; sourceTree = "<group>"; };
+		B43C2B7303BD29262E5D571A /* bgm_village.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "bgm_village.wav"; sourceTree = "<group>"; };
+		48AE566E643A846D9ED7F151 /* bowl_shake.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "bowl_shake.wav"; sourceTree = "<group>"; };
+		5E79C394A2B88A58AB17BF17 /* capture_combo_2.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "capture_combo_2.wav"; sourceTree = "<group>"; };
+		72580F9430CDA75E89F60915 /* capture_combo_3.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "capture_combo_3.wav"; sourceTree = "<group>"; };
+		66C22159F9C506C53D6956CA /* card_chop.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "card_chop.wav"; sourceTree = "<group>"; };
+		FFC8B004403AB9757D2A0D1B /* card_deal.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "card_deal.wav"; sourceTree = "<group>"; };
+		7F92AEA5633C6FB4D2DAB6EC /* card_lose.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "card_lose.wav"; sourceTree = "<group>"; };
+		6578F2D40CFC9BD780CEFE9B /* card_pass.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "card_pass.wav"; sourceTree = "<group>"; };
+		5314EED5DC661C26205B8A5A /* card_play.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "card_play.wav"; sourceTree = "<group>"; };
+		6A1709B2B20291EAF58C84B8 /* card_select.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "card_select.wav"; sourceTree = "<group>"; };
+		80C3D3B8F05AC7C68755B33B /* card_win.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "card_win.wav"; sourceTree = "<group>"; };
+		85F179DF49DCF74D04EC07A4 /* cheer_double.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "cheer_double.wav"; sourceTree = "<group>"; };
+		27427D390C7AF6EF45CD441B /* cheer_triple.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "cheer_triple.wav"; sourceTree = "<group>"; };
+		410DAA3EAE3D6E5D9F3921DA /* defeat.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "defeat.wav"; sourceTree = "<group>"; };
+		6A7AC993F9B1EEE163E0232C /* lid_close.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "lid_close.wav"; sourceTree = "<group>"; };
+		F21F212616B0CD45195447D0 /* lid_open.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "lid_open.wav"; sourceTree = "<group>"; };
+		9979D5FD65957B215F5184F4 /* quan_capture.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "quan_capture.wav"; sourceTree = "<group>"; };
+		B5BDC20D39BF12E48B3805EE /* quan_combo_capture.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "quan_combo_capture.wav"; sourceTree = "<group>"; };
+		D1D257340261104C464DB0E0 /* result_normal.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "result_normal.wav"; sourceTree = "<group>"; };
+		CAE59B6DFF719EA546C5FB40 /* scatter_refill.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "scatter_refill.wav"; sourceTree = "<group>"; };
+		813EE4F3941DA3757D8B98CD /* stone_capture.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "stone_capture.wav"; sourceTree = "<group>"; };
+		CC03D97D37157324829B7EE8 /* stone_drop_1.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "stone_drop_1.wav"; sourceTree = "<group>"; };
+		27B03DF908C45DB0CBA22F40 /* stone_drop_2.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "stone_drop_2.wav"; sourceTree = "<group>"; };
+		83031BEE42CA3B8F882585E1 /* stone_drop_3.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "stone_drop_3.wav"; sourceTree = "<group>"; };
+		1170FFC76FC6748BD6FBE8E7 /* stone_pickup.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "stone_pickup.wav"; sourceTree = "<group>"; };
+		868C341BD7584157E81111E0 /* turn_switch.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "turn_switch.wav"; sourceTree = "<group>"; };
+		5E2FDD0691779D53904DFC9C /* ui_tap.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "ui_tap.wav"; sourceTree = "<group>"; };
+		9A3016FC267A45175E50D1DA /* victory.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "victory.wav"; sourceTree = "<group>"; };
+		CE45A6A1967059614C80EE8C /* voice_chat_chong.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = "voice_chat_chong.mp3"; sourceTree = "<group>"; };
+		9FE53ADC62A4FEAF037DEB91 /* voice_chat_doi_heo.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = "voice_chat_doi_heo.mp3"; sourceTree = "<group>"; };
+		72245CF2D2D60AF869B1827B /* voice_chat_heo.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = "voice_chat_heo.mp3"; sourceTree = "<group>"; };
+		DE512E4A9A2CCC31534506B0 /* voice_combo_2_a.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = "voice_combo_2_a.mp3"; sourceTree = "<group>"; };
+		938F7ED74963663EF9B8BA7D /* voice_combo_2_b.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = "voice_combo_2_b.mp3"; sourceTree = "<group>"; };
+		AE3E71098C286FEF2DE58415 /* voice_combo_3_a.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = "voice_combo_3_a.mp3"; sourceTree = "<group>"; };
+		018690BE70301A27BBC85D7E /* voice_combo_3_b.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = "voice_combo_3_b.mp3"; sourceTree = "<group>"; };
+		682E6C6648E6FFE92E1608D5 /* voice_double_a.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = "voice_double_a.mp3"; sourceTree = "<group>"; };
+		03487D7E6C150ED49906B854 /* voice_double_b.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = "voice_double_b.mp3"; sourceTree = "<group>"; };
+		071877F62469504E256C62DF /* voice_draw.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = "voice_draw.mp3"; sourceTree = "<group>"; };
+		7D40D9B5DE0B1D0281442799 /* voice_lose_ai.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = "voice_lose_ai.mp3"; sourceTree = "<group>"; };
+		13342F3B072216A7A1FCDDF9 /* voice_nhat.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = "voice_nhat.mp3"; sourceTree = "<group>"; };
+		A765FB376DEF3D14033B0D00 /* voice_quan_a.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = "voice_quan_a.mp3"; sourceTree = "<group>"; };
+		54767E6D2CD0CCB344DA091D /* voice_quan_b.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = "voice_quan_b.mp3"; sourceTree = "<group>"; };
+		B6152B195280A883CA866639 /* voice_quan_combo.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = "voice_quan_combo.mp3"; sourceTree = "<group>"; };
+		2ABF62F433A4B83FDD9A6D3C /* voice_toi_trang.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = "voice_toi_trang.mp3"; sourceTree = "<group>"; };
+		F34AC9C89FE7A8A9949C0018 /* voice_triple_a.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = "voice_triple_a.mp3"; sourceTree = "<group>"; };
+		96A78B92C879C41AA07AA908 /* voice_triple_b.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = "voice_triple_b.mp3"; sourceTree = "<group>"; };
+		5A44604819ED26D5CD4CF84C /* voice_ung_heo.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = "voice_ung_heo.mp3"; sourceTree = "<group>"; };
+		9BC20F1E6749DBC6E253FBBD /* voice_win_match.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = "voice_win_match.mp3"; sourceTree = "<group>"; };
+		AF04CF17A010F00D80FB2E25 /* voice_win_round_a.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = "voice_win_round_a.mp3"; sourceTree = "<group>"; };
+		6898277002E4D96706798A96 /* voice_win_round_b.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = "voice_win_round_b.mp3"; sourceTree = "<group>"; };
+		D6EFDF0A2EE716203993F40B /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Info.plist"; sourceTree = "<group>"; };
+		A14B5083A4DF59CC8C79787A /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "PrivacyInfo.xcprivacy"; sourceTree = "<group>"; };
+		623476EAE2DA7EE23AA01F3E /* FolkDialogOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FolkDialogOverlay.swift"; sourceTree = "<group>"; };
+		F0515094DD5079A1C456BDF6 /* FolkTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FolkTheme.swift"; sourceTree = "<group>"; };
+		CD7047A53880B1E7AF9008EC /* HubFluteBGMPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "HubFluteBGMPlayer.swift"; sourceTree = "<group>"; };
+		3ECA0F2A11833DE492FA4A16 /* BauCuaEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BauCuaEngineTests.swift"; sourceTree = "<group>"; };
+		3BE69E5FE620FFB630BE1634 /* OAnQuanEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "OAnQuanEngineTests.swift"; sourceTree = "<group>"; };
+		4D14AA9751438BA0665E66C7 /* TienLenEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TienLenEngineTests.swift"; sourceTree = "<group>"; };
+		A15919B577E017FAA14FA579 /* DanGianViet.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DanGianViet.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		49AE1DFA44668449B692FA65 /* DanGianVietTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DanGianVietTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		F001BC2AF9EB5498B3360756 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D6B208DB47DA230159E08E40 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		ADCF10F76EBF2A74473E9DC4 = {
+			isa = PBXGroup;
+			children = (
+				D17A8DEC72BED682EB56D1C3 /* DanGianViet */,
+				11873BD02661665A3B1AA573 /* DanGianVietTests */,
+				5151B46607EBC8890D8DFCC2 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		5151B46607EBC8890D8DFCC2 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				A15919B577E017FAA14FA579 /* DanGianViet.app */,
+				49AE1DFA44668449B692FA65 /* DanGianVietTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		D090D2382F11E2F450A7A2F7 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				4A28FA03C9FDE0E17442BCA4 /* DanGianVietApp.swift */,
+				F37136AC52B7CEB4A784D534 /* HubRootView.swift */,
+			);
+			path = "App";
+			sourceTree = "<group>";
+		};
+		EB74EDC4151C20D0BBCA5162 /* Engine */ = {
+			isa = PBXGroup;
+			children = (
+				B218B9D666E58022821AC6D8 /* BauCuaEngine.swift */,
+			);
+			path = "Engine";
+			sourceTree = "<group>";
+		};
+		DE9F3E73B93FB2C1A12B89C1 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				8D71E28A2A94529ED3C3D8CF /* BowlPhase.swift */,
+				EA6D70C4689291F5D3379ED9 /* Mascot.swift */,
+				ED2F5CFEC12F3CB78612EDDC /* RollResult.swift */,
+			);
+			path = "Models";
+			sourceTree = "<group>";
+		};
+		A89918A415E81B07888A5B4C /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				EB74EDC4151C20D0BBCA5162 /* Engine */,
+				DE9F3E73B93FB2C1A12B89C1 /* Models */,
+			);
+			path = "Core";
+			sourceTree = "<group>";
+		};
+		8F8A2B57873A1C64B555616C /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				32E7CFF9C695FEBA7CAF152A /* HapticManager.swift */,
+				839F8C3869EC89283BA5E1E0 /* SettingsStore.swift */,
+				61C66B8D96782C2FE14F2B8C /* SoundManager.swift */,
+			);
+			path = "Services";
+			sourceTree = "<group>";
+		};
+		906AFF167946A95870C21FBC /* ViewModels */ = {
+			isa = PBXGroup;
+			children = (
+				2E3F289CB682EB539A7D2896 /* BauCuaViewModel.swift */,
+			);
+			path = "ViewModels";
+			sourceTree = "<group>";
+		};
+		1506D542604657FA95DCA76D /* Game */ = {
+			isa = PBXGroup;
+			children = (
+				47B080234F5E83FA7B6323EF /* BanyanShadowOverlay.swift */,
+				E9A6999F84D627E8D11A0433 /* CelebrationOverlayView.swift */,
+				4C32CFEE3EAEA51D8896738C /* GameView.swift */,
+				1B1AA0D7A04F0AD07736D577 /* PorcelainStageView.swift */,
+				E788EE62329A8833AD25B4E6 /* ShakeDetectorView.swift */,
+			);
+			path = "Game";
+			sourceTree = "<group>";
+		};
+		735F748730AE53A9159CA729 /* Menu */ = {
+			isa = PBXGroup;
+			children = (
+				07C119693AB2F43B7EDA4AC4 /* MainMenuView.swift */,
+			);
+			path = "Menu";
+			sourceTree = "<group>";
+		};
+		5C905D498D54545483F3B8C2 /* Sheets */ = {
+			isa = PBXGroup;
+			children = (
+				FE94BF29312046ABE69C2B16 /* RulesGuideView.swift */,
+				67AC0A6EC32C028844F6605B /* SettingsView.swift */,
+			);
+			path = "Sheets";
+			sourceTree = "<group>";
+		};
+		9C550BBD856A91EA0D50C21C /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				1506D542604657FA95DCA76D /* Game */,
+				735F748730AE53A9159CA729 /* Menu */,
+				5C905D498D54545483F3B8C2 /* Sheets */,
+			);
+			path = "Views";
+			sourceTree = "<group>";
+		};
+		8BAB591B0C34BAAD81855376 /* BauCua */ = {
+			isa = PBXGroup;
+			children = (
+				A89918A415E81B07888A5B4C /* Core */,
+				8F8A2B57873A1C64B555616C /* Services */,
+				906AFF167946A95870C21FBC /* ViewModels */,
+				9C550BBD856A91EA0D50C21C /* Views */,
+			);
+			path = "BauCua";
+			sourceTree = "<group>";
+		};
+		236AA3A25B0D344FE72903BC /* AI */ = {
+			isa = PBXGroup;
+			children = (
+				FC146F213E3E92233D631A79 /* AIEngine.swift */,
+			);
+			path = "AI";
+			sourceTree = "<group>";
+		};
+		7B8DCB3DF3224C317C5B42AF /* Engine */ = {
+			isa = PBXGroup;
+			children = (
+				8AA370ABFA163D04CC54D62F /* GameEngine.swift */,
+			);
+			path = "Engine";
+			sourceTree = "<group>";
+		};
+		5A3C7F0F593643188DA5B541 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				853E05E3F36DD844770FE806 /* BoardState.swift */,
+				FA83007A7A568561CD022B4B /* GameMode.swift */,
+				4FB14CFAF3F433A343A890B7 /* GameRules.swift */,
+				6D7BE797A5B5552867B3A9C3 /* MoveStep.swift */,
+				E8F25B5640AD6B8C7118C9B9 /* Pit.swift */,
+				CADCC342D690DCAECC1E26C9 /* Player.swift */,
+			);
+			path = "Models";
+			sourceTree = "<group>";
+		};
+		350683078040893F5A6BF458 /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				236AA3A25B0D344FE72903BC /* AI */,
+				7B8DCB3DF3224C317C5B42AF /* Engine */,
+				5A3C7F0F593643188DA5B541 /* Models */,
+			);
+			path = "Core";
+			sourceTree = "<group>";
+		};
+		B5B54A738A3C04FDFD72FB83 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				ED64CB6D3DF284FA50D62390 /* HapticManager.swift */,
+				8792833AEDB4E5C4BFE83B8C /* SettingsStore.swift */,
+				87D1E09D9F4F91A791406970 /* SoundManager.swift */,
+			);
+			path = "Services";
+			sourceTree = "<group>";
+		};
+		5C4F394CEA7B2E24AFB07E4B /* ViewModels */ = {
+			isa = PBXGroup;
+			children = (
+				C7290A6023A22A373AF4C7BB /* GameViewModel.swift */,
+			);
+			path = "ViewModels";
+			sourceTree = "<group>";
+		};
+		9DA55D164AE1BA3D0CA511A1 /* Game */ = {
+			isa = PBXGroup;
+			children = (
+				B87CC38BAD8A73875014128D /* AnimationOverlayView.swift */,
+				C7538CBF5E9C44BB7B8ADBF7 /* BoardCoordinateSpace.swift */,
+				96679FBEF139BA0062691A5F /* BoardView.swift */,
+				A16FA773A98984BC62E8991B /* GameOverOverlayView.swift */,
+				ACBEE89198841F3B14C5F608 /* GameView.swift */,
+				106C0972530E6B4547B837F0 /* PitView.swift */,
+				B4116B03AD5730F264438C39 /* PlayerBasketView.swift */,
+				28109D9361C2B90B6D36B906 /* StoneRenderers.swift */,
+			);
+			path = "Game";
+			sourceTree = "<group>";
+		};
+		0FF2A30338D3514242441D56 /* Menu */ = {
+			isa = PBXGroup;
+			children = (
+				3D0DBE706F0F14B14EE4F865 /* MainMenuView.swift */,
+			);
+			path = "Menu";
+			sourceTree = "<group>";
+		};
+		9C3A56F13C9E631254B7A545 /* Sheets */ = {
+			isa = PBXGroup;
+			children = (
+				04C64B550DB67E47BCF460AA /* RulesGuideView.swift */,
+				625D0DB9B7374C7112519304 /* SettingsView.swift */,
+			);
+			path = "Sheets";
+			sourceTree = "<group>";
+		};
+		8BEC7E7946119038875484E6 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				9DA55D164AE1BA3D0CA511A1 /* Game */,
+				0FF2A30338D3514242441D56 /* Menu */,
+				9C3A56F13C9E631254B7A545 /* Sheets */,
+			);
+			path = "Views";
+			sourceTree = "<group>";
+		};
+		62C025D9369A091ACC2F2946 /* OAnQuan */ = {
+			isa = PBXGroup;
+			children = (
+				350683078040893F5A6BF458 /* Core */,
+				B5B54A738A3C04FDFD72FB83 /* Services */,
+				5C4F394CEA7B2E24AFB07E4B /* ViewModels */,
+				8BEC7E7946119038875484E6 /* Views */,
+			);
+			path = "OAnQuan";
+			sourceTree = "<group>";
+		};
+		DCB609DD3CEC64E861E1C909 /* Engine */ = {
+			isa = PBXGroup;
+			children = (
+				7FF107F6AA09DC97391F64EF /* TienLenAI.swift */,
+				0A61A121D330E4DDD9C5BBEC /* TienLenRules.swift */,
+			);
+			path = "Engine";
+			sourceTree = "<group>";
+		};
+		B50E2ADF7C1C00605365A373 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				A14F0CAF60597E647802DDFD /* Card.swift */,
+				9F88F39495EECF4FEC42128D /* CardCombo.swift */,
+				9B325FDF0B90305DA19475BF /* GameModels.swift */,
+			);
+			path = "Models";
+			sourceTree = "<group>";
+		};
+		964B2ADCE71800B798F6702D /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				DCB609DD3CEC64E861E1C909 /* Engine */,
+				B50E2ADF7C1C00605365A373 /* Models */,
+			);
+			path = "Core";
+			sourceTree = "<group>";
+		};
+		A9E9F07E0B15B8CAC2D404C2 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				7365FC17C80BBAB26A089EBA /* HapticManager.swift */,
+				22835E15CEB5066E948952CD /* SettingsStore.swift */,
+				2FEF6A9B4EE41648C957554C /* SoundManager.swift */,
+			);
+			path = "Services";
+			sourceTree = "<group>";
+		};
+		1AD179FEA987FA62310F2457 /* ViewModels */ = {
+			isa = PBXGroup;
+			children = (
+				06F6F5333511E9618180E597 /* TienLenViewModel.swift */,
+			);
+			path = "ViewModels";
+			sourceTree = "<group>";
+		};
+		6050386E37217DA1F93D0E7D /* Game */ = {
+			isa = PBXGroup;
+			children = (
+				CE17C52E78DF32DD3AF655FE /* GameView.swift */,
+				EA565CE453DCB45F885E2676 /* PlayingCardView.swift */,
+				741C8158ED90080ACB4134D8 /* RoundSettlementOverlayView.swift */,
+			);
+			path = "Game";
+			sourceTree = "<group>";
+		};
+		126EFD3AC2F7535BA61CE257 /* Menu */ = {
+			isa = PBXGroup;
+			children = (
+				7A8150BDBD95D45E5B91F5E7 /* MainMenuView.swift */,
+			);
+			path = "Menu";
+			sourceTree = "<group>";
+		};
+		17178C27FBA319F008F20074 /* Sheets */ = {
+			isa = PBXGroup;
+			children = (
+				6AE1AD1723DAC3E3BE9A2546 /* RulesGuideView.swift */,
+				59F90D46ABF01ADB7593A3DA /* SettingsView.swift */,
+			);
+			path = "Sheets";
+			sourceTree = "<group>";
+		};
+		43BDDEE191CCDDC313B447B5 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				6050386E37217DA1F93D0E7D /* Game */,
+				126EFD3AC2F7535BA61CE257 /* Menu */,
+				17178C27FBA319F008F20074 /* Sheets */,
+			);
+			path = "Views";
+			sourceTree = "<group>";
+		};
+		860A9E02BCD0FB3E1393148C /* TienLen */ = {
+			isa = PBXGroup;
+			children = (
+				964B2ADCE71800B798F6702D /* Core */,
+				A9E9F07E0B15B8CAC2D404C2 /* Services */,
+				1AD179FEA987FA62310F2457 /* ViewModels */,
+				43BDDEE191CCDDC313B447B5 /* Views */,
+			);
+			path = "TienLen";
+			sourceTree = "<group>";
+		};
+		CFA22CF53053158973F75825 /* Games */ = {
+			isa = PBXGroup;
+			children = (
+				8BAB591B0C34BAAD81855376 /* BauCua */,
+				62C025D9369A091ACC2F2946 /* OAnQuan */,
+				860A9E02BCD0FB3E1393148C /* TienLen */,
+			);
+			path = "Games";
+			sourceTree = "<group>";
+		};
+		CDEAA756460A8E6A9E77FC4C /* Hub */ = {
+			isa = PBXGroup;
+			children = (
+				56EA67C20C9A03235EC2845D /* HubHomeView.swift */,
+			);
+			path = "Hub";
+			sourceTree = "<group>";
+		};
+		6BA681E3EDEB70A78C711CC8 /* Sounds */ = {
+			isa = PBXGroup;
+			children = (
+				CB5F2DDAEDB353A3EEE02945 /* bgm_flute_1.wav */,
+				735F8F96FE0CB27A8954CFAF /* bgm_flute_2.wav */,
+				1408728000E86215D82C3E27 /* bgm_flute_3.wav */,
+				FBE1FC0B388631D8152E2CB1 /* bgm_flute_4.wav */,
+				B43C2B7303BD29262E5D571A /* bgm_village.wav */,
+				48AE566E643A846D9ED7F151 /* bowl_shake.wav */,
+				5E79C394A2B88A58AB17BF17 /* capture_combo_2.wav */,
+				72580F9430CDA75E89F60915 /* capture_combo_3.wav */,
+				66C22159F9C506C53D6956CA /* card_chop.wav */,
+				FFC8B004403AB9757D2A0D1B /* card_deal.wav */,
+				7F92AEA5633C6FB4D2DAB6EC /* card_lose.wav */,
+				6578F2D40CFC9BD780CEFE9B /* card_pass.wav */,
+				5314EED5DC661C26205B8A5A /* card_play.wav */,
+				6A1709B2B20291EAF58C84B8 /* card_select.wav */,
+				80C3D3B8F05AC7C68755B33B /* card_win.wav */,
+				85F179DF49DCF74D04EC07A4 /* cheer_double.wav */,
+				27427D390C7AF6EF45CD441B /* cheer_triple.wav */,
+				410DAA3EAE3D6E5D9F3921DA /* defeat.wav */,
+				6A7AC993F9B1EEE163E0232C /* lid_close.wav */,
+				F21F212616B0CD45195447D0 /* lid_open.wav */,
+				9979D5FD65957B215F5184F4 /* quan_capture.wav */,
+				B5BDC20D39BF12E48B3805EE /* quan_combo_capture.wav */,
+				D1D257340261104C464DB0E0 /* result_normal.wav */,
+				CAE59B6DFF719EA546C5FB40 /* scatter_refill.wav */,
+				813EE4F3941DA3757D8B98CD /* stone_capture.wav */,
+				CC03D97D37157324829B7EE8 /* stone_drop_1.wav */,
+				27B03DF908C45DB0CBA22F40 /* stone_drop_2.wav */,
+				83031BEE42CA3B8F882585E1 /* stone_drop_3.wav */,
+				1170FFC76FC6748BD6FBE8E7 /* stone_pickup.wav */,
+				868C341BD7584157E81111E0 /* turn_switch.wav */,
+				5E2FDD0691779D53904DFC9C /* ui_tap.wav */,
+				9A3016FC267A45175E50D1DA /* victory.wav */,
+				CE45A6A1967059614C80EE8C /* voice_chat_chong.mp3 */,
+				9FE53ADC62A4FEAF037DEB91 /* voice_chat_doi_heo.mp3 */,
+				72245CF2D2D60AF869B1827B /* voice_chat_heo.mp3 */,
+				DE512E4A9A2CCC31534506B0 /* voice_combo_2_a.mp3 */,
+				938F7ED74963663EF9B8BA7D /* voice_combo_2_b.mp3 */,
+				AE3E71098C286FEF2DE58415 /* voice_combo_3_a.mp3 */,
+				018690BE70301A27BBC85D7E /* voice_combo_3_b.mp3 */,
+				682E6C6648E6FFE92E1608D5 /* voice_double_a.mp3 */,
+				03487D7E6C150ED49906B854 /* voice_double_b.mp3 */,
+				071877F62469504E256C62DF /* voice_draw.mp3 */,
+				7D40D9B5DE0B1D0281442799 /* voice_lose_ai.mp3 */,
+				13342F3B072216A7A1FCDDF9 /* voice_nhat.mp3 */,
+				A765FB376DEF3D14033B0D00 /* voice_quan_a.mp3 */,
+				54767E6D2CD0CCB344DA091D /* voice_quan_b.mp3 */,
+				B6152B195280A883CA866639 /* voice_quan_combo.mp3 */,
+				2ABF62F433A4B83FDD9A6D3C /* voice_toi_trang.mp3 */,
+				F34AC9C89FE7A8A9949C0018 /* voice_triple_a.mp3 */,
+				96A78B92C879C41AA07AA908 /* voice_triple_b.mp3 */,
+				5A44604819ED26D5CD4CF84C /* voice_ung_heo.mp3 */,
+				9BC20F1E6749DBC6E253FBBD /* voice_win_match.mp3 */,
+				AF04CF17A010F00D80FB2E25 /* voice_win_round_a.mp3 */,
+				6898277002E4D96706798A96 /* voice_win_round_b.mp3 */,
+			);
+			path = "Sounds";
+			sourceTree = "<group>";
+		};
+		F22551E36B04F5497DEA1806 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				FD9C500FC20D75B6A3EB9276 /* Assets.xcassets */,
+				6BA681E3EDEB70A78C711CC8 /* Sounds */,
+				D6EFDF0A2EE716203993F40B /* Info.plist */,
+				A14B5083A4DF59CC8C79787A /* PrivacyInfo.xcprivacy */,
+			);
+			path = "Resources";
+			sourceTree = "<group>";
+		};
+		38F1BF391AD32165B79E0CFC /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				623476EAE2DA7EE23AA01F3E /* FolkDialogOverlay.swift */,
+				F0515094DD5079A1C456BDF6 /* FolkTheme.swift */,
+				CD7047A53880B1E7AF9008EC /* HubFluteBGMPlayer.swift */,
+			);
+			path = "Shared";
+			sourceTree = "<group>";
+		};
+		D17A8DEC72BED682EB56D1C3 /* DanGianViet */ = {
+			isa = PBXGroup;
+			children = (
+				D090D2382F11E2F450A7A2F7 /* App */,
+				CFA22CF53053158973F75825 /* Games */,
+				CDEAA756460A8E6A9E77FC4C /* Hub */,
+				F22551E36B04F5497DEA1806 /* Resources */,
+				38F1BF391AD32165B79E0CFC /* Shared */,
+			);
+			path = "DanGianViet";
+			sourceTree = "<group>";
+		};
+		11873BD02661665A3B1AA573 /* DanGianVietTests */ = {
+			isa = PBXGroup;
+			children = (
+				3ECA0F2A11833DE492FA4A16 /* BauCuaEngineTests.swift */,
+				3BE69E5FE620FFB630BE1634 /* OAnQuanEngineTests.swift */,
+				4D14AA9751438BA0665E66C7 /* TienLenEngineTests.swift */,
+			);
+			path = "DanGianVietTests";
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		EE268CFA40345D36E03C890A /* DanGianViet */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 23746EFE221170E24101FE05 /* Build configuration list for PBXNativeTarget "DanGianViet" */;
+			buildPhases = (
+				8682261519D15BD64A9E5D31 /* Sources */,
+				F001BC2AF9EB5498B3360756 /* Frameworks */,
+				E28FAD8F60ECDED9B4AD087A /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = DanGianViet;
+			productName = DanGianViet;
+			productReference = A15919B577E017FAA14FA579 /* DanGianViet.app */;
+			productType = "com.apple.product-type.application";
+		};
+		110FC7D193FE1F80E1D5E8D5 /* DanGianVietTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 48751F087EE6031B0313610C /* Build configuration list for PBXNativeTarget "DanGianVietTests" */;
+			buildPhases = (
+				29BEEA3D856852A8CC3247ED /* Sources */,
+				D6B208DB47DA230159E08E40 /* Frameworks */,
+				96B4702EF39C73C4DCF44E6C /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				BAF27F0E967E6B6C2AA70F9C /* PBXTargetDependency */,
+			);
+			name = DanGianVietTests;
+			productName = DanGianVietTests;
+			productReference = 49AE1DFA44668449B692FA65 /* DanGianVietTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		7E4BEFCE3EAE1A06C08C9E37 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1540;
+				LastUpgradeCheck = 1540;
+				TargetAttributes = {
+					EE268CFA40345D36E03C890A = {
+						CreatedOnToolsVersion = 15.4;
+					};
+					110FC7D193FE1F80E1D5E8D5 = {
+						CreatedOnToolsVersion = 15.4;
+						TestTargetID = EE268CFA40345D36E03C890A;
+					};
+				};
+			};
+			buildConfigurationList = 3D29D9F3A882C4202964FB56 /* Build configuration list for PBXProject "DanGianViet" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = vi;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				vi,
+				en,
+				Base,
+			);
+			mainGroup = ADCF10F76EBF2A74473E9DC4;
+			productRefGroup = 5151B46607EBC8890D8DFCC2 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				EE268CFA40345D36E03C890A /* DanGianViet */,
+				110FC7D193FE1F80E1D5E8D5 /* DanGianVietTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		E28FAD8F60ECDED9B4AD087A /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9DA8538A3BE7DA2E2D36605A /* Assets.xcassets */,
+				A6C7901ABF39B7BEAFA055BF /* bgm_flute_1.wav */,
+				651636348FB65F3C0BBD9492 /* bgm_flute_2.wav */,
+				B545E9A2A23DBB104BB0A156 /* bgm_flute_3.wav */,
+				74B7D705BF271372CBCC336A /* bgm_flute_4.wav */,
+				BA522B08150A30E92A1F0E0D /* bgm_village.wav */,
+				33ABA75A4011F5E7592C9036 /* bowl_shake.wav */,
+				9D3F62599C6F6DC16E20AC6F /* capture_combo_2.wav */,
+				D281AD90FD046E62DF80F3FF /* capture_combo_3.wav */,
+				DBDA394E5FAF49FE28FFA2A2 /* card_chop.wav */,
+				915C641965903E25B4F686F6 /* card_deal.wav */,
+				0AE736AAF18637B4A9083242 /* card_lose.wav */,
+				9E0F80FA9B7F4941D7794683 /* card_pass.wav */,
+				E2BD1C4EBBC8ADC7166E7EE5 /* card_play.wav */,
+				FB83921761DA5ECFC6F673CF /* card_select.wav */,
+				BA4CC9A435C940187B37F0F4 /* card_win.wav */,
+				015BFB333136067357302CFD /* cheer_double.wav */,
+				09458DD76472FC9717EE083A /* cheer_triple.wav */,
+				90B5C1BF3A431C101B24D56C /* defeat.wav */,
+				3F561ED444C683B6DB0C520E /* lid_close.wav */,
+				C71F9EF5449FC982534F86FE /* lid_open.wav */,
+				78D370B9FB4A35EF255D19CB /* quan_capture.wav */,
+				E62FE4AC5CDDF354B5043AFE /* quan_combo_capture.wav */,
+				0A8C241DC0F7C8920695DE7A /* result_normal.wav */,
+				976A13B16EE36A87293BC531 /* scatter_refill.wav */,
+				CB8D4E9490E7FB3944A928C5 /* stone_capture.wav */,
+				F1756101F0DB5BC13A1FA8E7 /* stone_drop_1.wav */,
+				B195DEAA4B2730775438860A /* stone_drop_2.wav */,
+				34B29B8EA868E651CFE3D3D2 /* stone_drop_3.wav */,
+				74B342F41238D9F134E7A38B /* stone_pickup.wav */,
+				3791EDF353E5A22A7B972F7E /* turn_switch.wav */,
+				05EEB1DE432BEAB8E9F3CEAE /* ui_tap.wav */,
+				8C5959273BA6704D22DD69FC /* victory.wav */,
+				DA3603BBB960987889A57B85 /* voice_chat_chong.mp3 */,
+				9D34BD273BCFD457008492BD /* voice_chat_doi_heo.mp3 */,
+				39B716EA1FA1839956D2D552 /* voice_chat_heo.mp3 */,
+				4F599FEE16C9B54CCA0448B4 /* voice_combo_2_a.mp3 */,
+				8266DAAA3DF40CE5B22B5D45 /* voice_combo_2_b.mp3 */,
+				F8E29F9FB41DF21F66E4615E /* voice_combo_3_a.mp3 */,
+				353DE892293412B21A53C595 /* voice_combo_3_b.mp3 */,
+				7000C5851603E1C6F4D21309 /* voice_double_a.mp3 */,
+				4F5D5F589A2C5CAFE22268E2 /* voice_double_b.mp3 */,
+				996255EAA5848317BC4167D2 /* voice_draw.mp3 */,
+				BCEDE13127710FB4A38E7741 /* voice_lose_ai.mp3 */,
+				3C7668C1EBEE217EB18FE695 /* voice_nhat.mp3 */,
+				90E1E0B9B34C724124AFF25E /* voice_quan_a.mp3 */,
+				CE5EE73881BFD343FABB152D /* voice_quan_b.mp3 */,
+				16BA6D9FF3DF6E8D4A9758BE /* voice_quan_combo.mp3 */,
+				F77B1EACD922EABB54072268 /* voice_toi_trang.mp3 */,
+				93D522DC8431611900D1F97C /* voice_triple_a.mp3 */,
+				7C9A60D52DC19ADC7EF26CDC /* voice_triple_b.mp3 */,
+				8C527AC7EDB896BD3180FBC7 /* voice_ung_heo.mp3 */,
+				83D9615F2A893B8D3B14C746 /* voice_win_match.mp3 */,
+				553CB0E3D8DA0842BE87D989 /* voice_win_round_a.mp3 */,
+				39896DE8C2FD0F470161AC3B /* voice_win_round_b.mp3 */,
+				32B914AAA7EC38F8785B1F19 /* PrivacyInfo.xcprivacy */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		96B4702EF39C73C4DCF44E6C /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		8682261519D15BD64A9E5D31 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FD9136656F112CE663BC3606 /* DanGianVietApp.swift */,
+				0F527BD92B915AE8787188B4 /* HubRootView.swift */,
+				417697D91044EFF2298DDFDD /* BauCuaEngine.swift */,
+				40C19EA5ABC45B1C351762BD /* BowlPhase.swift */,
+				B7541AC8A2C65E31A2CAE292 /* Mascot.swift */,
+				BD8FCF4ECDC358D959F91605 /* RollResult.swift */,
+				6AFEE3B24C5EFA5D78F534D3 /* HapticManager.swift */,
+				420B3255C27E2C0D47F82689 /* SettingsStore.swift */,
+				399A13227C4F2C9C3D5AB03F /* SoundManager.swift */,
+				6B99EE6ECAF4927E8A31704C /* BauCuaViewModel.swift */,
+				608B47C3E6A183EF5CDD055E /* BanyanShadowOverlay.swift */,
+				D03AC919132D09E709190DA2 /* CelebrationOverlayView.swift */,
+				D028EFA3FD08EEC36AF0D75B /* GameView.swift */,
+				976B4B1931EABC82AE6E2A4A /* PorcelainStageView.swift */,
+				124EDB92E550AB265DED1C61 /* ShakeDetectorView.swift */,
+				24AC8FF75C4C276D4F12336B /* MainMenuView.swift */,
+				8CD5B5978DE664DFC2F56F1B /* RulesGuideView.swift */,
+				A7877D53ADF203B30000D5DE /* SettingsView.swift */,
+				5925BD24C62D33CF28FE4FF1 /* AIEngine.swift */,
+				19063CADB6C4DC6831996FB4 /* GameEngine.swift */,
+				7D6D05FA3F660EB5364DEB0E /* BoardState.swift */,
+				563399A5C07C75F20A320A4C /* GameMode.swift */,
+				8B75B45E6C0D84B4B8ED99D3 /* GameRules.swift */,
+				528E122CCF756AF3257E9352 /* MoveStep.swift */,
+				65D1E9C2E79DCF57A117FECE /* Pit.swift */,
+				1E95E0C351DF4E5D2F3D866F /* Player.swift */,
+				EFBF6E7A11BC83F2F8E35506 /* HapticManager.swift */,
+				3452444713CA524B4B6CCE95 /* SettingsStore.swift */,
+				426390E73D66E0F3D08257CE /* SoundManager.swift */,
+				88A38077A2F6A302B4CD183C /* GameViewModel.swift */,
+				9FC5E9108AC27EFFFB1E2A4E /* AnimationOverlayView.swift */,
+				8ABC426F76078B8A570E0ED2 /* BoardCoordinateSpace.swift */,
+				EC0A35E8348B21B6CE55A3B9 /* BoardView.swift */,
+				FB1DA1A1CBB67FAAB419BC1F /* GameOverOverlayView.swift */,
+				95C9BCBAC651ECB4229883BD /* GameView.swift */,
+				1E2397AC08DB7C969C5341B9 /* PitView.swift */,
+				E5F8D9ADBF1B7D27001574A1 /* PlayerBasketView.swift */,
+				43FC26B40445E064509EF5E8 /* StoneRenderers.swift */,
+				3F65A8024FDF7F0C1276961C /* MainMenuView.swift */,
+				02C59DB09958254B7D0D6D94 /* RulesGuideView.swift */,
+				3FA75E7C0424F7F4970E3772 /* SettingsView.swift */,
+				87ECE7897DFD5F42C1A1F3CE /* TienLenAI.swift */,
+				FCAB55EDA0000551F0D22A70 /* TienLenRules.swift */,
+				AC07CFB21D9DD6EE1224A62D /* Card.swift */,
+				C5FFF98D3D0DDDBFC692891D /* CardCombo.swift */,
+				29A60FC30DDDCA5746332215 /* GameModels.swift */,
+				F9D66D395E957864945FA8C4 /* HapticManager.swift */,
+				9C77B11D4474D737CFEC0D88 /* SettingsStore.swift */,
+				B464ACB4CA3E978EB81787FF /* SoundManager.swift */,
+				93051C7DFFF6C5801BCBF717 /* TienLenViewModel.swift */,
+				94C178C81BF22A58929ED11A /* GameView.swift */,
+				17D5C2A89E7352CDEB9AD072 /* PlayingCardView.swift */,
+				1C3B014F4EEB12D6A7F24093 /* RoundSettlementOverlayView.swift */,
+				5EBDEF27A6936770EE5D46C5 /* MainMenuView.swift */,
+				47AB0D22538E319470F51644 /* RulesGuideView.swift */,
+				1885AD6DF1833A7F43BACDD6 /* SettingsView.swift */,
+				48A4CAA43E226FF364252992 /* HubHomeView.swift */,
+				493BBE9A725C8E325C60C003 /* FolkDialogOverlay.swift */,
+				042762164922E212085DB4AB /* FolkTheme.swift */,
+				1BD09E6863F2BCE282655FD2 /* HubFluteBGMPlayer.swift */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		29BEEA3D856852A8CC3247ED /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				64250A546D1DF6B66C3F3060 /* BauCuaEngineTests.swift */,
+				14131AD949EF04AB6F5F1BD1 /* OAnQuanEngineTests.swift */,
+				3E4F48F1D323275794020480 /* TienLenEngineTests.swift */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		BAF27F0E967E6B6C2AA70F9C /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = EE268CFA40345D36E03C890A /* DanGianViet */;
+			targetProxy = B961E2BB05A1AF92DDFD5291 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		855D4B0C75ECD556474FD8F5 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		4E74312DBBD620AE1CB5D771 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		967DE5DAE8F9C3546488D3FD /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_ASSET_PATHS = "";
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = DanGianViet/Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dangianviet.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		70A5F3AAC43D0790B57ED51A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_ASSET_PATHS = "";
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = DanGianViet/Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dangianviet.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		616BE68C55EDB13288068B2F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dangianviet.app.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/DanGianViet.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/DanGianViet";
+			};
+			name = Debug;
+		};
+		E78E6D81968C56020FDC7FF2 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dangianviet.app.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/DanGianViet.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/DanGianViet";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		3D29D9F3A882C4202964FB56 /* Build configuration list for PBXProject "DanGianViet" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				855D4B0C75ECD556474FD8F5 /* Debug */,
+				4E74312DBBD620AE1CB5D771 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		23746EFE221170E24101FE05 /* Build configuration list for PBXNativeTarget "DanGianViet" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				967DE5DAE8F9C3546488D3FD /* Debug */,
+				70A5F3AAC43D0790B57ED51A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		48751F087EE6031B0313610C /* Build configuration list for PBXNativeTarget "DanGianVietTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				616BE68C55EDB13288068B2F /* Debug */,
+				E78E6D81968C56020FDC7FF2 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 7E4BEFCE3EAE1A06C08C9E37 /* Project object */;
+}

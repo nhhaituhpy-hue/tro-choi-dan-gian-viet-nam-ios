@@ -1,0 +1,84 @@
+name: Build & Test DanGianViet iOS IPA (Unsigned)
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-and-test-ios:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Run Combined Automated Unit Tests (OAnQuan + BauCua + TienLen)
+        run: |
+          SIM_ID=$(xcrun simctl list devices available iPhone --json | python3 -c "import sys, json; devs=[d for r in json.load(sys.stdin)['devices'].values() for d in r if d.get('isAvailable') and 'iPhone' in d.get('name','')]; print(devs[-1]['udid'])")
+          echo "Running full XCTest suite on Simulator UDID: $SIM_ID"
+          xcodebuild \
+            -project DanGianViet.xcodeproj \
+            -scheme DanGianViet \
+            -configuration Debug \
+            -destination "platform=iOS Simulator,id=$SIM_ID" \
+            CODE_SIGNING_ALLOWED=NO \
+            test
+
+      - name: Build Release .app (iOS device, unsigned)
+        run: |
+          xcodebuild \
+            -project DanGianViet.xcodeproj \
+            -scheme DanGianViet \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination "generic/platform=iOS" \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            build
+
+      - name: Verify App Store Compliance, All 3 Games Resources & Package Unsigned .ipa
+        run: |
+          APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/DanGianViet.app"
+          test -d "$APP_PATH"
+          test -f "$APP_PATH/Assets.car"
+          test -f "$APP_PATH/PrivacyInfo.xcprivacy"
+          test -f "$APP_PATH/bgm_village.wav"
+          test -f "$APP_PATH/bgm_flute_1.wav"
+          test -f "$APP_PATH/bgm_flute_4.wav"
+          test -f "$APP_PATH/quan_capture.wav"
+          test -f "$APP_PATH/bowl_shake.wav"
+          test -f "$APP_PATH/card_chop.wav"
+          test -f "$APP_PATH/voice_quan_a.mp3"
+          test -f "$APP_PATH/voice_double_a.mp3"
+          test -f "$APP_PATH/voice_chat_heo.mp3"
+          ALPHA=$(sips -g hasAlpha DanGianViet/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png | awk '/hasAlpha:/ {print $2}')
+          echo "AppIcon hasAlpha = $ALPHA"
+          test "$ALPHA" = "no"
+          /usr/libexec/PlistBuddy -c "Print :ITSAppUsesNonExemptEncryption" "$APP_PATH/Info.plist" | grep -qi "false"
+          mkdir -p build/ipa/Payload
+          cp -R "$APP_PATH" build/ipa/Payload/
+          cd build/ipa
+          zip -qry ../DanGianViet-unsigned.ipa Payload
+          ls -lh ../DanGianViet-unsigned.ipa
+
+      - name: Upload DanGianViet-unsigned.ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: DanGianViet-unsigned-ipa
+          path: build/DanGianViet-unsigned.ipa
+          retention-days: 30

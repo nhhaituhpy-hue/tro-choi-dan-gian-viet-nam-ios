@@ -1,0 +1,46 @@
+name: DanGianViet
+options:
+  bundleIdPrefix: com.dangianviet
+  deploymentTarget:
+    iOS: "16.0"
+  developmentLanguage: vi
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+targets:
+  DanGianViet:
+    type: application
+    platform: iOS
+    sources:
+      - path: DanGianViet
+        excludes:
+          - "**/*.md"
+          - "Resources/Info.plist"
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.dangianviet.app
+        PRODUCT_NAME: DanGianViet
+        INFOPLIST_FILE: DanGianViet/Resources/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        SUPPORTS_MACCATALYST: NO
+        CODE_SIGN_STYLE: Automatic
+    scheme:
+      testTargets:
+        - DanGianVietTests
+  DanGianVietTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: DanGianVietTests
+    dependencies:
+      - target: DanGianViet
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.dangianviet.app.tests
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGN_STYLE: Automatic
