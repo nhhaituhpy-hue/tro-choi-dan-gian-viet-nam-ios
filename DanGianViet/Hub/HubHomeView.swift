@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Định danh 3 trò chơi trong tuyển tập Trò Chơi Dân Gian Việt Nam.
-enum FolkGameDestination: String, Identifiable {
+enum FolkGameDestination: String, CaseIterable, Identifiable {
     case oAnQuan
     case bauCua
     case tienLen
@@ -9,27 +9,45 @@ enum FolkGameDestination: String, Identifiable {
     var id: String { rawValue }
 }
 
+/// Hiệu ứng nhấn chân thực cho từng thẻ game tại Sảnh Chính (cắt vùng chạm chuẩn theo khung thẻ).
+private struct HubGameCardButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .scaleEffect(configuration.isPressed ? 0.965 : 1.0)
+            .brightness(configuration.isPressed ? -0.04 : 0.0)
+            .animation(.spring(response: 0.22, dampingFraction: 0.72), value: configuration.isPressed)
+    }
+}
+
 /// Sảnh Sân Đình — Màn hình chọn 1 trong 3 trò chơi dân gian Việt Nam (Ô Ăn Quan, Bầu Cua, Tiến Lên Miền Nam).
+/// Mọi thẻ game được đo chính xác trong Safe Area, ảnh nền đặt trong `.background` có `.clipped()`
+/// để KHÔNG BAO GIỜ tràn khung hay chồng vùng chạm giữa các thẻ trên iPhone & iPad!
 struct HubHomeView: View {
     let onSelectGame: (FolkGameDestination) -> Void
 
     @State private var isMusicOn = HubFluteBGMPlayer.shared.isEnabled
+    @State private var showAboutSheet = false
 
     var body: some View {
         GeometryReader { geo in
             let isCompactH = geo.size.height < 460
-            let hPad = max(18, min(42, geo.size.width * 0.042))
+            let hPad = max(16, min(38, geo.size.width * 0.036))
+            let cardSpacing: CGFloat = isCompactH ? 12 : 20
+            let totalUsableW = max(300, geo.size.width - hPad * 2)
+            let cardWidth = floor((totalUsableW - cardSpacing * 2) / 3.0)
+            let cardHeight = max(180, min(geo.size.height * (isCompactH ? 0.64 : 0.66), isCompactH ? 245 : 460))
 
-            VStack(spacing: isCompactH ? 10 : 20) {
-                // Header: Huy hiệu + Tiêu đề Sân Đình + Nút bật/tắt & đổi giai điệu sáo trúc
-                HStack(alignment: .center, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 4) {
+            VStack(spacing: isCompactH ? 10 : 18) {
+                // Header: Huy hiệu + Tiêu đề Sân Đình + Nhạc sáo trúc + Thông tin
+                HStack(alignment: .center, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 3) {
                         Text("TUYỂN TẬP TRÒ CHƠI DÂN GIAN VIỆT NAM")
-                            .font(.system(size: isCompactH ? 10 : 12, weight: .bold, design: .serif))
-                            .tracking(2.0)
+                            .font(.system(size: isCompactH ? 9.5 : 11.5, weight: .bold, design: .serif))
+                            .tracking(1.8)
                             .foregroundStyle(FolkTheme.brightGold)
-                            .padding(.horizontal, 11)
-                            .padding(.vertical, 4)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 3.5)
                             .background(
                                 Capsule()
                                     .fill(FolkTheme.darkWood.opacity(0.84))
@@ -37,7 +55,7 @@ struct HubHomeView: View {
                             )
 
                         Text("Sân Đình Quê Việt")
-                            .font(.system(size: isCompactH ? 28 : 42, weight: .black, design: .serif))
+                            .font(.system(size: isCompactH ? 26 : 40, weight: .black, design: .serif))
                             .foregroundStyle(
                                 LinearGradient(
                                     colors: [FolkTheme.brightGold, FolkTheme.parchment, FolkTheme.warmGold],
@@ -46,28 +64,28 @@ struct HubHomeView: View {
                                 )
                             )
                             .shadow(color: FolkTheme.darkWood.opacity(0.95), radius: 2, y: 3)
-                            .shadow(color: Color.black.opacity(0.6), radius: 12, y: 6)
+                            .shadow(color: Color.black.opacity(0.6), radius: 10, y: 5)
                     }
 
-                    Spacer()
+                    Spacer(minLength: 8)
 
-                    // Cụm điều khiển nhạc sáo trúc không lời ở Sảnh Chính
-                    HStack(spacing: 8) {
+                    HStack(spacing: 7) {
                         if isMusicOn {
                             Button {
                                 HubFluteBGMPlayer.shared.playUITap()
                                 HubFluteBGMPlayer.shared.playNextRandomMelody()
                             } label: {
-                                HStack(spacing: 5) {
+                                HStack(spacing: 4) {
                                     Image(systemName: "shuffle")
                                     if !isCompactH { Text("Đổi sáo") }
                                 }
-                                .font(.system(size: 12.5, weight: .bold))
+                                .font(.system(size: 12, weight: .bold))
                                 .foregroundStyle(FolkTheme.parchment)
-                                .padding(.horizontal, 12)
+                                .padding(.horizontal, 11)
                                 .frame(minHeight: 36)
                             }
                             .buttonStyle(FolkActionButtonStyle(variant: .subtlePill))
+                            .accessibilityLabel("Đổi giai điệu sáo trúc")
                         }
 
                         Button {
@@ -77,32 +95,48 @@ struct HubHomeView: View {
                         } label: {
                             HStack(spacing: 5) {
                                 Image(systemName: isMusicOn ? "music.note" : "speaker.slash.fill")
-                                Text(isMusicOn ? "Sáo trúc" : "Đã tắt")
+                                Text(isMusicOn ? "Sáo trúc" : "Tắt nhạc")
                             }
-                            .font(.system(size: 12.5, weight: .bold))
+                            .font(.system(size: 12, weight: .bold))
                             .foregroundStyle(isMusicOn ? FolkTheme.brightGold : FolkTheme.parchment.opacity(0.55))
-                            .padding(.horizontal, 13)
+                            .padding(.horizontal, 12)
                             .frame(minHeight: 36)
                         }
                         .buttonStyle(FolkActionButtonStyle(variant: .subtlePill))
+
+                        Button {
+                            HubFluteBGMPlayer.shared.playUITap()
+                            showAboutSheet = true
+                        } label: {
+                            Image(systemName: "info.circle.fill")
+                                .font(.system(size: 14, weight: .bold))
+                                .foregroundStyle(FolkTheme.parchment)
+                                .frame(width: 36, height: 36)
+                        }
+                        .buttonStyle(FolkActionButtonStyle(variant: .subtlePill))
+                        .accessibilityLabel("Thông tin & Quyền riêng tư")
                     }
                 }
 
-                // 3 Thẻ Trò Chơi Dân Gian xếp ngang cân đối
-                HStack(spacing: isCompactH ? 12 : 20) {
+                Spacer(minLength: 0)
+
+                // 3 Thẻ Trò Chơi Dân Gian đo chính xác theo cardWidth × cardHeight (100% nằm gọn trong màn hình, chạm nhạy tuyệt đối!)
+                HStack(spacing: cardSpacing) {
                     gameCard(
                         title: "Ô Ăn Quan",
                         subtitle: "Bốc rải sỏi • Ăn Quan • Bán ruộng",
                         tag: "Đấu Máy & 2 Người",
                         bgAsset: "oaq_bg_menu",
+                        width: cardWidth,
+                        height: cardHeight,
                         compact: isCompactH,
                         preview: {
                             HStack(spacing: 6) {
-                                QuanStoneView(size: isCompactH ? 28 : 36, isGlowing: true)
+                                QuanStoneView(size: isCompactH ? 26 : 36, isGlowing: true)
                                 HStack(spacing: -4) {
-                                    DanPebbleView(seed: 1, size: isCompactH ? 13 : 16)
-                                    DanPebbleView(seed: 2, size: isCompactH ? 14 : 17)
-                                    DanPebbleView(seed: 3, size: isCompactH ? 12 : 15)
+                                    DanPebbleView(seed: 1, size: isCompactH ? 12 : 16)
+                                    DanPebbleView(seed: 2, size: isCompactH ? 13 : 17)
+                                    DanPebbleView(seed: 3, size: isCompactH ? 11 : 15)
                                 }
                             }
                         }
@@ -114,16 +148,19 @@ struct HubHomeView: View {
                     gameCard(
                         title: "Bầu Cua",
                         subtitle: "Đậy nắp • Xóc bát • Nặn bát hò reo",
-                        tag: "Thuần Dân Gian 4+",
+                        tag: "Thuần Dân Gian",
                         bgAsset: "bc_bg_menu",
+                        width: cardWidth,
+                        height: cardHeight,
                         compact: isCompactH,
                         preview: {
-                            HStack(spacing: 6) {
+                            HStack(spacing: 5) {
                                 ForEach([Mascot.bau, Mascot.cua, Mascot.ca]) { m in
                                     Image(m.assetName)
                                         .resizable()
                                         .scaledToFill()
-                                        .frame(width: isCompactH ? 28 : 38, height: isCompactH ? 28 : 38)
+                                        .frame(width: isCompactH ? 26 : 36, height: isCompactH ? 26 : 36)
+                                        .clipped()
                                         .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
                                         .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(FolkTheme.brightGold, lineWidth: 1.2))
                                 }
@@ -139,12 +176,14 @@ struct HubHomeView: View {
                         subtitle: "3♠ đi trước • Sảnh 4 lá • Chặt heo",
                         tag: "Bàn 4 Người AI",
                         bgAsset: "tl_bg_menu",
+                        width: cardWidth,
+                        height: cardHeight,
                         compact: isCompactH,
                         preview: {
-                            HStack(spacing: -12) {
-                                PlayingCardView(card: Card(rank: .three, suit: .spades), width: isCompactH ? 28 : 38)
+                            HStack(spacing: -10) {
+                                PlayingCardView(card: Card(rank: .three, suit: .spades), width: isCompactH ? 26 : 36)
                                     .rotationEffect(.degrees(-10))
-                                PlayingCardView(card: Card(rank: .two, suit: .hearts), width: isCompactH ? 28 : 38)
+                                PlayingCardView(card: Card(rank: .two, suit: .hearts), width: isCompactH ? 26 : 36)
                                     .rotationEffect(.degrees(10))
                             }
                         }
@@ -153,25 +192,29 @@ struct HubHomeView: View {
                         onSelectGame(.tienLen)
                     }
                 }
-                .frame(maxHeight: .infinity)
+                .frame(width: totalUsableW, height: cardHeight, alignment: .center)
 
-                // Footer nhẹ nhàng
-                HStack(spacing: 8) {
+                Spacer(minLength: 0)
+
+                // Footer gọn gàng
+                HStack(spacing: 7) {
                     Image(systemName: "leaf.fill").foregroundStyle(FolkTheme.warmGold).font(.system(size: 11))
-                    Text("3 trò chơi dân gian cổ điển trong 1 ứng dụng • 100% Ngoại tuyến • Không quảng cáo")
-                        .font(.system(size: isCompactH ? 10.5 : 12, weight: .semibold))
-                        .foregroundStyle(FolkTheme.parchment.opacity(0.86))
+                    Text("Chạm vào trò chơi bất kỳ để vào sân đình • 100% Ngoại tuyến • Không quảng cáo")
+                        .font(.system(size: isCompactH ? 10 : 12, weight: .semibold))
+                        .foregroundStyle(FolkTheme.parchment.opacity(0.88))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                 }
                 .padding(.horizontal, 14)
                 .padding(.vertical, 5)
                 .background(
                     Capsule()
-                        .fill(FolkTheme.darkWood.opacity(0.75))
+                        .fill(FolkTheme.darkWood.opacity(0.78))
                         .overlay(Capsule().strokeBorder(FolkTheme.warmGold.opacity(0.35), lineWidth: 0.9))
                 )
             }
             .padding(.horizontal, hPad)
-            .padding(.vertical, isCompactH ? 12 : 24)
+            .padding(.vertical, isCompactH ? 10 : 20)
             .frame(width: geo.size.width, height: geo.size.height)
         }
         .background {
@@ -185,7 +228,14 @@ struct HubHomeView: View {
                     endPoint: .bottom
                 )
             }
+            .clipped()
             .ignoresSafeArea()
+        }
+        .onAppear {
+            isMusicOn = HubFluteBGMPlayer.shared.isEnabled
+        }
+        .sheet(isPresented: $showAboutSheet) {
+            HubAboutSheetView()
         }
         .statusBarHidden(true)
     }
@@ -195,66 +245,74 @@ struct HubHomeView: View {
         subtitle: String,
         tag: String,
         bgAsset: String,
+        width: CGFloat,
+        height: CGFloat,
         compact: Bool,
         @ViewBuilder preview: () -> Preview,
         action: @escaping () -> Void
     ) -> some View {
-        Button(action: action) {
+        let footerH: CGFloat = compact ? 86 : 118
+        let coverH = max(80, height - footerH)
+
+        return Button(action: action) {
             VStack(spacing: 0) {
-                // Ảnh bìa sân đình + biểu trưng sống động của từng game
-                ZStack {
-                    Image(bgAsset)
-                        .resizable()
-                        .scaledToFill()
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .clipped()
+                // Phần ảnh bìa đặt trong .background có khung cố định + .clipped() -> KHÔNG BAO GIỜ tràn khung hay chiếm chạm!
+                VStack(spacing: compact ? 6 : 10) {
+                    Text(tag)
+                        .font(.system(size: compact ? 9.5 : 11, weight: .bold))
+                        .foregroundStyle(FolkTheme.brightGold)
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 3)
+                        .background(
+                            Capsule()
+                                .fill(FolkTheme.lacquerRed.opacity(0.92))
+                                .overlay(Capsule().strokeBorder(FolkTheme.brightGold.opacity(0.8), lineWidth: 0.9))
+                        )
 
-                    LinearGradient(
-                        colors: [Color.black.opacity(0.18), Color.black.opacity(0.56)],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
+                    Spacer(minLength: 2)
 
-                    VStack(spacing: compact ? 6 : 10) {
-                        Text(tag)
-                            .font(.system(size: compact ? 9.5 : 11, weight: .bold))
-                            .foregroundStyle(FolkTheme.brightGold)
-                            .padding(.horizontal, 9)
-                            .padding(.vertical, 3)
-                            .background(
-                                Capsule()
-                                    .fill(FolkTheme.lacquerRed.opacity(0.92))
-                                    .overlay(Capsule().strokeBorder(FolkTheme.brightGold.opacity(0.8), lineWidth: 0.9))
-                            )
+                    preview()
+                        .shadow(color: Color.black.opacity(0.5), radius: 6, y: 3)
 
-                        Spacer()
-
-                        preview()
-                            .shadow(color: Color.black.opacity(0.5), radius: 6, y: 3)
-
-                        Spacer()
-                    }
-                    .padding(compact ? 8 : 12)
+                    Spacer(minLength: 2)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .padding(compact ? 8 : 12)
+                .frame(width: width, height: coverH)
+                .background {
+                    ZStack {
+                        Image(bgAsset)
+                            .resizable()
+                            .scaledToFill()
+                            .frame(width: width, height: coverH)
+                            .clipped()
+                        LinearGradient(
+                            colors: [Color.black.opacity(0.18), Color.black.opacity(0.58)],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    }
+                    .allowsHitTesting(false)
+                }
+                .clipped()
 
-                // Phần bảng gỗ sơn mài tên game & nút Vào Chơi
+                // Phần chân thẻ gỗ sơn mài
                 VStack(spacing: compact ? 4 : 7) {
                     Text(title)
-                        .font(.system(size: compact ? 18 : 24, weight: .black, design: .serif))
+                        .font(.system(size: compact ? 17 : 23, weight: .black, design: .serif))
                         .foregroundStyle(FolkTheme.brightGold)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.8)
 
                     Text(subtitle)
-                        .font(.system(size: compact ? 10 : 12, weight: .medium))
-                        .foregroundStyle(FolkTheme.parchment.opacity(0.86))
+                        .font(.system(size: compact ? 9.5 : 11.5, weight: .medium))
+                        .foregroundStyle(FolkTheme.parchment.opacity(0.88))
                         .lineLimit(1)
-                        .minimumScaleFactor(0.75)
+                        .minimumScaleFactor(0.72)
 
                     HStack(spacing: 5) {
                         Image(systemName: "play.fill").font(.system(size: 10, weight: .bold))
                         Text("Vào Chơi")
-                            .font(.system(size: compact ? 12 : 13.5, weight: .bold, design: .serif))
+                            .font(.system(size: compact ? 11.5 : 13.5, weight: .bold, design: .serif))
                     }
                     .foregroundStyle(FolkTheme.brightGold)
                     .frame(maxWidth: .infinity)
@@ -265,16 +323,75 @@ struct HubHomeView: View {
                             .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(FolkTheme.goldBorderGradient, lineWidth: 1.2))
                     )
                 }
-                .padding(compact ? 10 : 14)
-                .background(FolkTheme.darkWood.opacity(0.95))
+                .padding(.horizontal, compact ? 9 : 13)
+                .padding(.vertical, compact ? 8 : 11)
+                .frame(width: width, height: footerH)
+                .background(FolkTheme.darkWood.opacity(0.96))
             }
+            .frame(width: width, height: height)
             .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 20, style: .continuous)
                     .strokeBorder(FolkTheme.goldBorderGradient, lineWidth: 2.2)
             )
-            .shadow(color: Color.black.opacity(0.55), radius: 14, y: 7)
+            .shadow(color: Color.black.opacity(0.55), radius: 12, y: 6)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(HubGameCardButtonStyle())
+        .accessibilityLabel("Mở trò chơi \(title)")
+    }
+}
+
+/// Trang thông tin tuyển tập & quyền riêng tư ngay tại Sảnh Chính (hỗ trợ kiểm duyệt Apple App Store).
+private struct HubAboutSheetView: View {
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Tuyển Tập Trò Chơi Dân Gian Việt Nam") {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Dân Gian Việt — 3 Trò Chơi Trong 1")
+                            .font(.headline)
+                        Text("Gìn giữ nét đẹp sân đình xưa với Ô Ăn Quan, Bầu Cua và Tiến Lên Miền Nam trong một không gian chiếu cói, gạch đỏ, gỗ sơn mài và tiếng sáo trúc êm dịu.")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(.vertical, 2)
+                }
+
+                Section("Quyền Riêng Tư & An Toàn") {
+                    Label("Hoạt động 100% ngoại tuyến (Offline)", systemImage: "wifi.slash")
+                    Label("Không quảng cáo, không theo dõi người dùng", systemImage: "hand.raised.fill")
+                    Label("Không nạp tiền thật, không mua hàng trong app", systemImage: "checkmark.shield.fill")
+                    Text("Mọi tùy chọn cài đặt chỉ lưu cục bộ qua UserDefaults ngay trên thiết bị và bị xóa hoàn toàn khi gỡ ứng dụng.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
+                Section("Phiên Bản") {
+                    HStack {
+                        Text("Phiên bản ứng dụng")
+                        Spacer()
+                        Text(versionString)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
+            .tint(FolkTheme.lacquerRed)
+            .navigationTitle("Giới Thiệu & Quyền Riêng Tư")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button("Xong") { dismiss() }
+                        .fontWeight(.bold)
+                }
+            }
+        }
+    }
+
+    private var versionString: String {
+        let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
+        let b = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
+        return "\(v) (\(b))"
     }
 }

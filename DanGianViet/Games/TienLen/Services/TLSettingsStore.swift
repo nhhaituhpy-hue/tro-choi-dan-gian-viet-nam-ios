@@ -53,8 +53,8 @@ final class TLSettingsStore: ObservableObject {
 
     private enum Keys {
         static let soundEnabled = "tienlen.soundEnabled"
-        static let musicEnabled = "tienlen.musicEnabled"
-        static let musicVolume = "tienlen.musicVolume"
+        static let musicEnabled = "dangianviet.hubMusicEnabled"
+        static let musicVolume = "dangianviet.hubMusicVolume"
         static let voiceEnabled = "tienlen.voiceEnabled"
         static let hapticsEnabled = "tienlen.hapticsEnabled"
         static let selectedDifficulty = "tienlen.selectedDifficulty"

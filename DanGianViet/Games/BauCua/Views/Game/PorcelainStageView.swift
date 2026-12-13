@@ -83,7 +83,7 @@ struct PorcelainStageView: View {
                 .rotationEffect(.degrees(viewModel.phase.isLidCoveringPlate ? 0 : -12))
                 .offset(lidBaseOffset(plateDiameter: plateDiameter))
                 .offset(viewModel.phase.isLidCoveringPlate ? viewModel.lidDragOffset : .zero)
-                .gesture(lidInteractionGesture)
+                .simultaneousGesture(lidInteractionGesture)
             }
             .offset(viewModel.shakeOffset)
             .rotationEffect(.degrees(viewModel.shakeAngleDegrees))

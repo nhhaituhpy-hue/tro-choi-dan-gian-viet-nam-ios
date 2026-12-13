@@ -36,9 +36,17 @@ enum TienLenAI {
         }
 
         // Nếu đang theo vòng
+        guard let target = trick.lastCombo else {
+            return chooseLeadMove(
+                legalMoves: legalMoves,
+                hand: player.hand,
+                minOpponentCards: minOpponentCards,
+                difficulty: difficulty
+            )
+        }
         return chooseFollowMove(
             legalMoves: legalMoves,
-            target: trick.lastCombo!,
+            target: target,
             hand: player.hand,
             minOpponentCards: minOpponentCards,
             difficulty: difficulty
@@ -127,10 +135,12 @@ enum TienLenAI {
                         }
                         combos.append(CardCombo(kind: .straight(length: runRanks.count), cards: lowStraight))
 
-                        let lastGroup = (byRank[runRanks.last!] ?? []).sorted()
-                        if lastGroup.count > 1 {
+                        if let lastRank = runRanks.last,
+                           let lastGroup = byRank[lastRank]?.sorted(),
+                           lastGroup.count > 1,
+                           let topCard = lastGroup.last {
                             var highEndStraight = lowStraight
-                            highEndStraight[highEndStraight.count - 1] = lastGroup.last!
+                            highEndStraight[highEndStraight.count - 1] = topCard
                             combos.append(CardCombo(kind: .straight(length: runRanks.count), cards: highEndStraight))
                         }
                     }

@@ -63,6 +63,7 @@ final class HubFluteBGMPlayer: NSObject, AVAudioPlayerDelegate, @unchecked Senda
             queue.async { [weak self] in
                 guard let self else { return }
                 self._volume = newValue
+                UserDefaults.standard.set(newValue.rawValue, forKey: "dangianviet.hubMusicVolume")
                 if self.duckRestoreWork == nil {
                     self.player?.setVolume(newValue.gain, fadeDuration: 0.25)
                 }
@@ -73,7 +74,9 @@ final class HubFluteBGMPlayer: NSObject, AVAudioPlayerDelegate, @unchecked Senda
     private override init() {
         super.init()
         let savedEnabled = UserDefaults.standard.object(forKey: "dangianviet.hubMusicEnabled") as? Bool ?? true
+        let savedVolRaw = UserDefaults.standard.string(forKey: "dangianviet.hubMusicVolume") ?? MusicVolumeLevel.medium.rawValue
         _isEnabled = savedEnabled
+        _volume = MusicVolumeLevel(rawValue: savedVolRaw) ?? .medium
         queue.async { [weak self] in
             self?.configureSession()
             self?.discoverTracks()

@@ -48,8 +48,8 @@ final class BCSettingsStore: ObservableObject {
 
     private enum Keys {
         static let soundEnabled = "baucua.soundEnabled"
-        static let musicEnabled = "baucua.musicEnabled"
-        static let musicVolume = "baucua.musicVolume"
+        static let musicEnabled = "dangianviet.hubMusicEnabled"
+        static let musicVolume = "dangianviet.hubMusicVolume"
         static let voiceEnabled = "baucua.voiceEnabled"
         static let hapticsEnabled = "baucua.hapticsEnabled"
         static let shakeDeviceEnabled = "baucua.shakeDeviceEnabled"

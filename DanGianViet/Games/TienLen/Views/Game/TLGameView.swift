@@ -573,6 +573,7 @@ struct TLGameView: View {
                     ForEach(Array(hand.enumerated()), id: \.element.id) { idx, card in
                         let isSelected = viewModel.selectedCardIds.contains(card.id)
                         PlayingCardView(card: card, width: cardW, isSelected: isSelected)
+                            .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                             .offset(x: CGFloat(idx) * step, y: isSelected ? -(isCompactH ? 14 : 20) : 0)
                             .zIndex(Double(idx))
                             .onTapGesture {
