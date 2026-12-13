@@ -1,11 +1,12 @@
 import SwiftUI
 
-/// Định danh 4 trò chơi trong tuyển tập Trò Chơi Dân Gian Việt Nam.
+/// Định danh 5 trò chơi trong tuyển tập Trò Chơi Dân Gian Việt Nam.
 enum FolkGameDestination: String, CaseIterable, Identifiable {
     case oAnQuan
     case bauCua
     case tienLen
     case coCaNgua
+    case coTuong
 
     var id: String { rawValue }
 }
@@ -21,7 +22,7 @@ private struct HubGameCardButtonStyle: ButtonStyle {
     }
 }
 
-/// Sảnh Sân Đình — Màn hình chọn 1 trong 4 trò chơi dân gian Việt Nam (Ô Ăn Quan, Bầu Cua, Tiến Lên Miền Nam, Cờ Cá Ngựa).
+/// Sảnh Sân Đình — Màn hình chọn 1 trong 5 trò chơi dân gian Việt Nam (Ô Ăn Quan, Bầu Cua, Tiến Lên Miền Nam, Cờ Cá Ngựa, Cờ Tướng).
 /// Mọi thẻ game được đo chính xác trong Safe Area, ảnh nền đặt trong `.background` có `.clipped()`
 /// để KHÔNG BAO GIỜ tràn khung hay chồng vùng chạm giữa các thẻ trên iPhone & iPad!
 struct HubHomeView: View {
@@ -33,11 +34,14 @@ struct HubHomeView: View {
     var body: some View {
         GeometryReader { geo in
             let isCompactH = geo.size.height < 460
-            let hPad = max(14, min(34, geo.size.width * 0.032))
-            let cardSpacing: CGFloat = isCompactH ? 9 : 15
+            let hPad = max(14, min(30, geo.size.width * 0.028))
+            let cardSpacing: CGFloat = isCompactH ? 9 : 13
             let totalUsableW = max(320, geo.size.width - hPad * 2)
-            let cardWidth = floor((totalUsableW - cardSpacing * 3) / 4.0)
-            let cardHeight = max(178, min(geo.size.height * (isCompactH ? 0.64 : 0.66), isCompactH ? 245 : 450))
+            let fitsFiveInRow = geo.size.width >= 880
+            let cardWidth: CGFloat = fitsFiveInRow
+                ? floor((totalUsableW - cardSpacing * 4) / 5.0)
+                : max(168, floor((totalUsableW - cardSpacing * 2.4) / 3.4))
+            let cardHeight = max(178, min(geo.size.height * (isCompactH ? 0.64 : 0.66), isCompactH ? 245 : 445))
 
             VStack(spacing: isCompactH ? 10 : 18) {
                 // Header: Huy hiệu + Tiêu đề Sân Đình + Nhạc sáo trúc + Thông tin
@@ -121,100 +125,17 @@ struct HubHomeView: View {
 
                 Spacer(minLength: 0)
 
-                // 4 Thẻ Trò Chơi Dân Gian đo chính xác theo cardWidth × cardHeight (100% nằm gọn trong màn hình, chạm nhạy tuyệt đối!)
-                HStack(spacing: cardSpacing) {
-                    gameCard(
-                        title: "Ô Ăn Quan",
-                        subtitle: "Bốc rải sỏi • Ăn Quan • Bán ruộng",
-                        tag: "Đấu Máy & 2 Người",
-                        bgAsset: "oaq_bg_menu",
-                        width: cardWidth,
-                        height: cardHeight,
-                        compact: isCompactH,
-                        preview: {
-                            HStack(spacing: 6) {
-                                QuanStoneView(size: isCompactH ? 26 : 36, isGlowing: true)
-                                HStack(spacing: -4) {
-                                    DanPebbleView(seed: 1, size: isCompactH ? 12 : 16)
-                                    DanPebbleView(seed: 2, size: isCompactH ? 13 : 17)
-                                    DanPebbleView(seed: 3, size: isCompactH ? 11 : 15)
-                                }
-                            }
-                        }
-                    ) {
-                        HubFluteBGMPlayer.shared.playUITap()
-                        onSelectGame(.oAnQuan)
+                // 5 Thẻ Trò Chơi Dân Gian: iPad hiện trọn 5 thẻ trên 1 hàng; iPhone cuộn ngang mượt mà!
+                if fitsFiveInRow {
+                    fiveGameCardsRow(cardWidth: cardWidth, cardHeight: cardHeight, cardSpacing: cardSpacing, compact: isCompactH)
+                        .frame(width: totalUsableW, height: cardHeight, alignment: .center)
+                } else {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        fiveGameCardsRow(cardWidth: cardWidth, cardHeight: cardHeight, cardSpacing: cardSpacing, compact: isCompactH)
+                            .padding(.horizontal, 2)
                     }
-
-                    gameCard(
-                        title: "Bầu Cua",
-                        subtitle: "Đậy nắp • Xóc bát • Nặn bát hò reo",
-                        tag: "Thuần Dân Gian",
-                        bgAsset: "bc_bg_menu",
-                        width: cardWidth,
-                        height: cardHeight,
-                        compact: isCompactH,
-                        preview: {
-                            HStack(spacing: 5) {
-                                ForEach([Mascot.bau, Mascot.cua, Mascot.ca]) { m in
-                                    Image(m.assetName)
-                                        .resizable()
-                                        .scaledToFill()
-                                        .frame(width: isCompactH ? 26 : 36, height: isCompactH ? 26 : 36)
-                                        .clipped()
-                                        .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
-                                        .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(FolkTheme.brightGold, lineWidth: 1.2))
-                                }
-                            }
-                        }
-                    ) {
-                        HubFluteBGMPlayer.shared.playUITap()
-                        onSelectGame(.bauCua)
-                    }
-
-                    gameCard(
-                        title: "Tiến Lên",
-                        subtitle: "3♠ đi trước • Sảnh 4 lá • Chặt heo",
-                        tag: "Bàn 4 Người AI",
-                        bgAsset: "tl_bg_menu",
-                        width: cardWidth,
-                        height: cardHeight,
-                        compact: isCompactH,
-                        preview: {
-                            HStack(spacing: -10) {
-                                PlayingCardView(card: Card(rank: .three, suit: .spades), width: isCompactH ? 24 : 34)
-                                    .rotationEffect(.degrees(-10))
-                                PlayingCardView(card: Card(rank: .two, suit: .hearts), width: isCompactH ? 24 : 34)
-                                    .rotationEffect(.degrees(10))
-                            }
-                        }
-                    ) {
-                        HubFluteBGMPlayer.shared.playUITap()
-                        onSelectGame(.tienLen)
-                    }
-
-                    gameCard(
-                        title: "Cờ Cá Ngựa",
-                        subtitle: "Đổ 1 & 6 • Đá ngựa • Leo bậc 1→6",
-                        tag: "Máy & 2–4 Người",
-                        bgAsset: "cn_bg_menu",
-                        width: cardWidth,
-                        height: cardHeight,
-                        compact: isCompactH,
-                        preview: {
-                            HStack(spacing: 4) {
-                                CNMiniHorseIcon(color: .red, size: isCompactH ? 22 : 30)
-                                CNMiniHorseIcon(color: .yellow, size: isCompactH ? 22 : 30)
-                                CNMiniHorseIcon(color: .green, size: isCompactH ? 22 : 30)
-                                CNDiceView(value: 6, size: isCompactH ? 22 : 30, spinCount: 0, isRolling: false, isHighlightedForTap: false)
-                            }
-                        }
-                    ) {
-                        HubFluteBGMPlayer.shared.playUITap()
-                        onSelectGame(.coCaNgua)
-                    }
+                    .frame(width: totalUsableW, height: cardHeight, alignment: .center)
                 }
-                .frame(width: totalUsableW, height: cardHeight, alignment: .center)
 
                 Spacer(minLength: 0)
 
@@ -260,6 +181,126 @@ struct HubHomeView: View {
             HubAboutSheetView()
         }
         .statusBarHidden(true)
+    }
+
+    private func fiveGameCardsRow(
+        cardWidth: CGFloat,
+        cardHeight: CGFloat,
+        cardSpacing: CGFloat,
+        compact: Bool
+    ) -> some View {
+        HStack(spacing: cardSpacing) {
+            gameCard(
+                title: "Ô Ăn Quan",
+                subtitle: "Bốc rải sỏi • Ăn Quan • Bán ruộng",
+                tag: "Máy & 2 Người",
+                bgAsset: "oaq_bg_menu",
+                width: cardWidth,
+                height: cardHeight,
+                compact: compact,
+                preview: {
+                    HStack(spacing: 5) {
+                        QuanStoneView(size: compact ? 24 : 32, isGlowing: true)
+                        HStack(spacing: -4) {
+                            DanPebbleView(seed: 1, size: compact ? 11 : 15)
+                            DanPebbleView(seed: 2, size: compact ? 12 : 16)
+                            DanPebbleView(seed: 3, size: compact ? 10 : 14)
+                        }
+                    }
+                }
+            ) {
+                HubFluteBGMPlayer.shared.playUITap()
+                onSelectGame(.oAnQuan)
+            }
+
+            gameCard(
+                title: "Bầu Cua",
+                subtitle: "Đậy nắp • Xóc bát • Nặn bát",
+                tag: "Thuần Dân Gian",
+                bgAsset: "bc_bg_menu",
+                width: cardWidth,
+                height: cardHeight,
+                compact: compact,
+                preview: {
+                    HStack(spacing: 4) {
+                        ForEach([Mascot.bau, Mascot.cua, Mascot.ca]) { m in
+                            Image(m.assetName)
+                                .resizable()
+                                .scaledToFill()
+                                .frame(width: compact ? 24 : 32, height: compact ? 24 : 32)
+                                .clipped()
+                                .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+                                .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(FolkTheme.brightGold, lineWidth: 1.2))
+                        }
+                    }
+                }
+            ) {
+                HubFluteBGMPlayer.shared.playUITap()
+                onSelectGame(.bauCua)
+            }
+
+            gameCard(
+                title: "Tiến Lên",
+                subtitle: "3♠ đi trước • Sảnh 4 lá • Chặt heo",
+                tag: "Bàn 4 Người AI",
+                bgAsset: "tl_bg_menu",
+                width: cardWidth,
+                height: cardHeight,
+                compact: compact,
+                preview: {
+                    HStack(spacing: -10) {
+                        PlayingCardView(card: Card(rank: .three, suit: .spades), width: compact ? 24 : 32)
+                            .rotationEffect(.degrees(-10))
+                        PlayingCardView(card: Card(rank: .two, suit: .hearts), width: compact ? 24 : 32)
+                            .rotationEffect(.degrees(10))
+                    }
+                }
+            ) {
+                HubFluteBGMPlayer.shared.playUITap()
+                onSelectGame(.tienLen)
+            }
+
+            gameCard(
+                title: "Cờ Cá Ngựa",
+                subtitle: "Đổ 1 & 6 • Đá ngựa • Bậc 1→6",
+                tag: "Máy & 2–4 Người",
+                bgAsset: "cn_bg_menu",
+                width: cardWidth,
+                height: cardHeight,
+                compact: compact,
+                preview: {
+                    HStack(spacing: 4) {
+                        CNMiniHorseIcon(color: .red, size: compact ? 22 : 28)
+                        CNMiniHorseIcon(color: .yellow, size: compact ? 22 : 28)
+                        CNMiniHorseIcon(color: .green, size: compact ? 22 : 28)
+                        CNDiceView(value: 6, size: compact ? 21 : 27, spinCount: 0, isRolling: false, isHighlightedForTap: false)
+                    }
+                }
+            ) {
+                HubFluteBGMPlayer.shared.playUITap()
+                onSelectGame(.coCaNgua)
+            }
+
+            gameCard(
+                title: "Cờ Tướng",
+                subtitle: "Gỗ chạm Hán/Việt • Gợi ý • Kỳ phổ",
+                tag: "AI 3 Cấp & 2 Người",
+                bgAsset: "ct_bg_menu",
+                width: cardWidth,
+                height: cardHeight,
+                compact: compact,
+                preview: {
+                    HStack(spacing: 4) {
+                        CTMiniPieceView(side: .red, type: .general, size: compact ? 24 : 32)
+                        CTMiniPieceView(side: .black, type: .general, size: compact ? 24 : 32)
+                        CTMiniPieceView(side: .red, type: .chariot, size: compact ? 22 : 29)
+                    }
+                }
+            ) {
+                HubFluteBGMPlayer.shared.playUITap()
+                onSelectGame(.coTuong)
+            }
+        }
     }
 
     private func gameCard<Preview: View>(
@@ -372,9 +413,9 @@ private struct HubAboutSheetView: View {
             Form {
                 Section("Tuyển Tập Trò Chơi Dân Gian Việt Nam") {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("Dân Gian Việt — 4 Trò Chơi Trong 1")
+                        Text("Dân Gian Việt — 5 Trò Chơi Trong 1")
                             .font(.headline)
-                        Text("Gìn giữ nét đẹp sân đình xưa với Ô Ăn Quan, Bầu Cua, Tiến Lên Miền Nam và Cờ Cá Ngựa trong một không gian chiếu cói, gạch đỏ, gỗ sơn mài và tiếng sáo trúc êm dịu.")
+                        Text("Gìn giữ nét đẹp sân đình xưa với Ô Ăn Quan, Bầu Cua, Tiến Lên Miền Nam, Cờ Cá Ngựa và Cờ Tướng trong một không gian chiếu cói, gạch đỏ, gỗ sơn mài và tiếng sáo trúc êm dịu.")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }

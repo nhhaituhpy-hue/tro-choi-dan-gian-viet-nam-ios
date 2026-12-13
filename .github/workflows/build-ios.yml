@@ -24,7 +24,7 @@ jobs:
       - name: Generate Xcode project
         run: xcodegen generate
 
-      - name: Run Combined Automated Unit Tests (OAnQuan + BauCua + TienLen + CoCaNgua)
+      - name: Run Combined Automated Unit Tests (OAnQuan + BauCua + TienLen + CoCaNgua + CoTuong)
         run: |
           SIM_ID=$(xcrun simctl list devices available iPhone --json | python3 -c "import sys, json; devs=[d for r in json.load(sys.stdin)['devices'].values() for d in r if d.get('isAvailable') and 'iPhone' in d.get('name','')]; print(devs[-1]['udid'])")
           echo "Running full XCTest suite on Simulator UDID: $SIM_ID"
@@ -51,7 +51,7 @@ jobs:
             DEVELOPMENT_TEAM="" \
             build
 
-      - name: Verify App Store Compliance, All 4 Games Resources & Package Unsigned .ipa
+      - name: Verify App Store Compliance, All 5 Games Resources & Package Unsigned .ipa
         run: |
           APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/DanGianViet.app"
           test -d "$APP_PATH"
@@ -65,10 +65,13 @@ jobs:
           test -f "$APP_PATH/card_chop.wav"
           test -f "$APP_PATH/cn_dice_roll.wav"
           test -f "$APP_PATH/cn_kick.wav"
+          test -f "$APP_PATH/ct_move.wav"
+          test -f "$APP_PATH/ct_check.wav"
           test -f "$APP_PATH/voice_quan_a.mp3"
           test -f "$APP_PATH/voice_double_a.mp3"
           test -f "$APP_PATH/voice_chat_heo.mp3"
           test -f "$APP_PATH/voice_cn_da_ngua.mp3"
+          test -f "$APP_PATH/voice_ct_chieu_tuong.mp3"
           ALPHA=$(sips -g hasAlpha DanGianViet/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png | awk '/hasAlpha:/ {print $2}')
           echo "AppIcon hasAlpha = $ALPHA"
           test "$ALPHA" = "no"
