@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Viên xúc xắc ngà voi truyền thống Việt Nam (chấm 1 và 4 màu son đỏ, chấm 2-3-5-6 màu mực tàu).
+/// Viên xúc xắc ngà gỗ cổ truyền Việt Nam (mặt 1 và 4 chấm đỏ son ta, mặt 2-3-5-6 chấm mực tàu)
+/// với hiệu ứng xoay lật mượt mà 60fps, không bao giờ hiện vòng xoay loading.
 struct CNDiceView: View {
     let value: Int
     let size: CGFloat
@@ -12,53 +13,71 @@ struct CNDiceView: View {
 
     var body: some View {
         let clamped = min(6, max(1, value))
-        let corner = size * 0.22
+        let corner = size * 0.21
+        let tiltAngle: Double = isRolling ? Double((spinCount % 2 == 0 ? 16 : -16)) : 0
+        let spinDegrees: Double = isRolling ? Double(spinCount * 68) : 0
 
         ZStack {
-            // Hào quang nhắc người chơi bấm tung xúc xắc
+            // Hào quang vàng nhắc bấm tung xúc xắc khi tới lượt bạn
             if isHighlightedForTap {
                 RoundedRectangle(cornerRadius: corner + 5, style: .continuous)
-                    .stroke(FolkTheme.brightGold, lineWidth: 3)
+                    .stroke(FolkTheme.brightGold, lineWidth: 2.8)
                     .frame(width: size + 12, height: size + 12)
-                    .scaleEffect(pulse ? 1.08 : 0.96)
+                    .scaleEffect(pulse ? 1.07 : 0.96)
                     .opacity(pulse ? 0.35 : 0.95)
-                    .shadow(color: FolkTheme.brightGold, radius: 8)
+                    .shadow(color: FolkTheme.brightGold.opacity(0.85), radius: 7)
             }
 
-            // Thân xúc xắc ngà voi
+            // Đế bóng gỗ trầm
             RoundedRectangle(cornerRadius: corner, style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: [
-                            Color(red: 0.99, green: 0.97, blue: 0.92),
-                            Color(red: 0.94, green: 0.89, blue: 0.78),
-                            Color(red: 0.85, green: 0.78, blue: 0.65)
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-                .frame(width: size, height: size)
-                .overlay(
-                    RoundedRectangle(cornerRadius: corner, style: .continuous)
-                        .strokeBorder(
-                            LinearGradient(
-                                colors: [Color.white.opacity(0.95), FolkTheme.warmGold.opacity(0.7), FolkTheme.inkBrown.opacity(0.45)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            ),
-                            lineWidth: max(1.6, size * 0.04)
-                        )
-                )
-                .shadow(color: Color.black.opacity(0.45), radius: 6, y: 4)
+                .fill(Color.black.opacity(isRolling ? 0.25 : 0.45))
+                .frame(width: size * 0.94, height: size * 0.94)
+                .offset(y: isRolling ? 9 : 4)
+                .blur(radius: isRolling ? 4 : 2)
 
-            // Lưới 3×3 hiển thị chấm xúc xắc
-            pipsView(for: clamped)
-                .frame(width: size * 0.72, height: size * 0.72)
+            // Khối xúc xắc ngà cổ chạm khắc mờ (matte antique bone/ivory, không bóng nhựa)
+            ZStack {
+                RoundedRectangle(cornerRadius: corner, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color(red: 0.96, green: 0.92, blue: 0.83),
+                                Color(red: 0.90, green: 0.83, blue: 0.70),
+                                Color(red: 0.80, green: 0.71, blue: 0.56)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    .overlay(
+                        // Mặt chạm lõm tinh tế ở tâm viên xúc xắc gỗ ngà
+                        Circle()
+                            .fill(Color(red: 0.97, green: 0.93, blue: 0.85).opacity(0.45))
+                            .padding(size * 0.08)
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: corner, style: .continuous)
+                            .strokeBorder(
+                                LinearGradient(
+                                    colors: [FolkTheme.parchment, FolkTheme.warmGold.opacity(0.75), FolkTheme.inkBrown.opacity(0.55)],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                ),
+                                lineWidth: max(1.6, size * 0.042)
+                            )
+                    )
+
+                pipsView(for: clamped)
+                    .frame(width: size * 0.72, height: size * 0.72)
+            }
+            .frame(width: size, height: size)
+            .rotation3DEffect(.degrees(tiltAngle), axis: (x: 1, y: 0.6, z: 0))
+            .rotationEffect(.degrees(spinDegrees))
+            .scaleEffect(isRolling ? 1.07 : 1.0)
+            .offset(y: isRolling ? -4 : 0)
+            .animation(.interactiveSpring(response: 0.14, dampingFraction: 0.72), value: spinCount)
+            .animation(.spring(response: 0.22, dampingFraction: 0.62), value: isRolling)
         }
-        .rotationEffect(.degrees(isRolling ? Double((spinCount % 4) * 90 + (spinCount % 2 == 0 ? 18 : -18)) : 0))
-        .scaleEffect(isRolling ? 1.08 : 1.0)
-        .animation(.spring(response: 0.22, dampingFraction: 0.6), value: spinCount)
         .onAppear { updatePulse(active: isHighlightedForTap) }
         .onChange(of: isHighlightedForTap) { active in updatePulse(active: active) }
     }
@@ -66,22 +85,22 @@ struct CNDiceView: View {
     private func updatePulse(active: Bool) {
         if active {
             pulse = false
-            withAnimation(.easeInOut(duration: 0.75).repeatForever(autoreverses: true)) {
+            withAnimation(.easeInOut(duration: 0.72).repeatForever(autoreverses: true)) {
                 pulse = true
             }
         } else {
-            withAnimation(.easeOut(duration: 0.15)) { pulse = false }
+            withAnimation(.easeOut(duration: 0.14)) { pulse = false }
         }
     }
 
     @ViewBuilder
     private func pipsView(for face: Int) -> some View {
-        // Quy ước truyền thống Á Đông: mặt 1 và mặt 4 chấm đỏ son!
+        // Xúc xắc dân gian Á Đông: mặt 1 & 4 khắc son đỏ, các mặt khác khắc mực tàu trầm
         let isRedFace = (face == 1 || face == 4)
         let pipColor = isRedFace
-            ? Color(red: 0.80, green: 0.11, blue: 0.11)
-            : Color(red: 0.14, green: 0.10, blue: 0.08)
-        let pipSize = face == 1 ? size * 0.25 : size * 0.165
+            ? Color(red: 0.68, green: 0.12, blue: 0.10)
+            : Color(red: 0.18, green: 0.11, blue: 0.07)
+        let pipSize = face == 1 ? size * 0.26 : size * 0.165
 
         let activePositions: Set<Int> = {
             switch face {
@@ -102,16 +121,12 @@ struct CNDiceView: View {
                         ZStack {
                             if activePositions.contains(idx) {
                                 Circle()
-                                    .fill(
-                                        RadialGradient(
-                                            colors: [pipColor.opacity(0.9), pipColor],
-                                            center: .topLeading,
-                                            startRadius: 1,
-                                            endRadius: pipSize * 0.7
-                                        )
+                                    .fill(pipColor)
+                                    .overlay(
+                                        Circle()
+                                            .strokeBorder(Color.black.opacity(0.25), lineWidth: 0.7)
                                     )
                                     .frame(width: pipSize, height: pipSize)
-                                    .shadow(color: Color.white.opacity(0.4), radius: 0.5, y: 0.6)
                             }
                         }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -169,23 +169,19 @@ final class CNViewModel: ObservableObject {
         flowTask = Task { [weak self] in
             guard let self else { return }
 
-            // Hiệu ứng lắc xúc xắc 9 khung hình mượt mà (~0.56s)
-            let tumbleFrames = 9
+            // Hiệu ứng lắc xúc xắc 6 nhịp siêu mượt (~0.26s), dứt khoát, không bị trễ
+            let tumbleFrames = 6
             for step in 0..<tumbleFrames {
                 if Task.isCancelled { return }
-                let previewFace = ((finalRoll + step * 2 + Int.random(in: 1...5)) % 6) + 1
-                withAnimation(.easeOut(duration: 0.055)) {
-                    self.diceValue = previewFace
-                    self.diceRollSpinCount += 1
-                }
-                try? await Task.sleep(nanoseconds: 58_000_000)
+                let previewFace = ((finalRoll + step * 2 + 1) % 6) + 1
+                self.diceValue = previewFace
+                self.diceRollSpinCount += 1
+                try? await Task.sleep(nanoseconds: 44_000_000)
             }
             if Task.isCancelled { return }
 
-            withAnimation(.spring(response: 0.28, dampingFraction: 0.56)) {
-                self.diceValue = finalRoll
-                self.diceRollSpinCount += 1
-            }
+            self.diceValue = finalRoll
+            self.diceRollSpinCount += 1
             CNHapticManager.shared.diceLand()
 
             let moves = CNEngine.validMoves(for: self.boardState, diceValue: finalRoll, rules: self.rules)
@@ -196,7 +192,7 @@ final class CNViewModel: ObservableObject {
                 self.statusBanner = isBonus
                     ? "\(actor.name) đổ \(finalRoll) — Chưa đi được nhưng được tung thêm lượt!"
                     : "\(actor.name) đổ \(finalRoll) — Không có nước đi hợp lệ"
-                try? await Task.sleep(nanoseconds: 950_000_000)
+                try? await Task.sleep(nanoseconds: 580_000_000)
                 if Task.isCancelled { return }
 
                 let passResult = CNEngine.passTurnAfterNoValidMoves(
@@ -215,8 +211,8 @@ final class CNViewModel: ObservableObject {
             self.phase = .choosingPiece
 
             if actor.isAI {
-                self.statusBanner = "\(actor.name) đổ \(finalRoll) — Đang chọn ngựa..."
-                try? await Task.sleep(nanoseconds: 620_000_000)
+                self.statusBanner = "\(actor.name) đổ \(finalRoll) — Chọn ngựa đi..."
+                try? await Task.sleep(nanoseconds: 280_000_000)
                 if Task.isCancelled { return }
                 if let aiMove = CNAI.chooseMove(
                     for: self.boardState,
@@ -227,8 +223,8 @@ final class CNViewModel: ObservableObject {
                     self.executeAnimatedMove(aiMove)
                 }
             } else {
-                let bonusHint = CNEngine.isDeployOrBonusRoll(finalRoll, rules: self.rules) ? " (Được tung thêm lượt!)" : ""
-                self.statusBanner = "\(actor.name) đổ \(finalRoll)\(bonusHint) — Chạm quân ngựa sáng để đi!"
+                let bonusHint = CNEngine.isDeployOrBonusRoll(finalRoll, rules: self.rules) ? " (Thêm lượt!)" : ""
+                self.statusBanner = "\(actor.name) đổ \(finalRoll)\(bonusHint) — Chạm ngựa sáng hoặc chọn Ngựa #1–4!"
             }
         }
     }
@@ -244,16 +240,16 @@ final class CNViewModel: ObservableObject {
         flowTask = Task { [weak self] in
             guard let self else { return }
 
-            // Nhảy từng bước dọc theo `stepPath`
+            // Nhảy từng bước dọc theo `stepPath` gọn gàng, nhịp gỗ lóc cóc mượt mà
             let path = move.stepPath
             for (idx, pos) in path.enumerated() {
                 if Task.isCancelled { return }
                 let isLastStep = (idx == path.count - 1)
 
-                withAnimation(.easeOut(duration: 0.11)) {
+                withAnimation(.easeOut(duration: 0.085)) {
                     self.hoppingPieceId = move.pieceId
                 }
-                withAnimation(.spring(response: 0.22, dampingFraction: 0.78)) {
+                withAnimation(.spring(response: 0.17, dampingFraction: 0.8)) {
                     self.displayedPositions[move.pieceId] = pos
                 }
 
@@ -265,10 +261,10 @@ final class CNViewModel: ObservableObject {
                     CNHapticManager.shared.hop()
                 }
 
-                try? await Task.sleep(nanoseconds: isLastStep ? 160_000_000 : 195_000_000)
+                try? await Task.sleep(nanoseconds: isLastStep ? 120_000_000 : 140_000_000)
                 if Task.isCancelled { return }
 
-                withAnimation(.easeIn(duration: 0.09)) {
+                withAnimation(.easeIn(duration: 0.07)) {
                     self.hoppingPieceId = nil
                 }
             }
@@ -345,7 +341,7 @@ final class CNViewModel: ObservableObject {
                 return
             }
 
-            try? await Task.sleep(nanoseconds: 320_000_000)
+            try? await Task.sleep(nanoseconds: 190_000_000)
             if Task.isCancelled { return }
 
             self.phase = .waitingForRoll
@@ -359,7 +355,7 @@ final class CNViewModel: ObservableObject {
         flowTask?.cancel()
         flowTask = Task { [weak self] in
             guard let self else { return }
-            try? await Task.sleep(nanoseconds: 780_000_000)
+            try? await Task.sleep(nanoseconds: 380_000_000)
             if Task.isCancelled { return }
             self.performDiceRoll()
         }

@@ -388,15 +388,26 @@ struct CNGameView: View {
                     }
                     .buttonStyle(FolkActionButtonStyle(variant: .primaryRed))
                 } else {
-                    HStack(spacing: 6) {
-                        ProgressView()
-                            .tint(FolkTheme.brightGold)
-                            .scaleEffect(0.8)
-                        Text(viewModel.phase == .rollingDice ? "Đang lắc xúc xắc..." : "Đang di chuyển...")
-                            .font(.system(size: compact ? 11 : 12.5, weight: .semibold))
-                            .foregroundStyle(FolkTheme.parchment.opacity(0.85))
+                    // Không hiển thị vòng xoay loading (ProgressView) — hiển thị dải trạng thái dân gian mượt mà!
+                    HStack(spacing: 7) {
+                        Image(systemName: viewModel.phase == .rollingDice ? "dice.fill" : "sparkles")
+                            .font(.system(size: compact ? 12 : 14, weight: .bold))
+                            .foregroundStyle(FolkTheme.brightGold)
+                        Text(nonInteractivePhaseLabel)
+                            .font(.system(size: compact ? 11.5 : 13, weight: .bold, design: .serif))
+                            .foregroundStyle(FolkTheme.parchment)
+                            .lineLimit(1)
                     }
-                    .padding(.vertical, 6)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, compact ? 8 : 11)
+                    .background(
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .fill(Color.white.opacity(0.06))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                    .strokeBorder(FolkTheme.warmGold.opacity(0.35), lineWidth: 1)
+                            )
+                    )
                 }
             }
             .padding(compact ? 10 : 14)
@@ -460,6 +471,21 @@ struct CNGameView: View {
             Spacer(minLength: 0)
         }
         .frame(width: width, height: height, alignment: .top)
+    }
+
+    private var nonInteractivePhaseLabel: String {
+        switch viewModel.phase {
+        case .rollingDice:
+            return "Đang lắc xúc xắc..."
+        case .animatingMove:
+            return "Quân ngựa đang phi nước đại..."
+        case .choosingPiece:
+            return "\(viewModel.currentPlayer.name) đang chọn ngựa..."
+        case .waitingForRoll:
+            return "Lượt \(viewModel.currentPlayer.name) chuẩn bị tung..."
+        default:
+            return "Sẵn sàng"
+        }
     }
 
     private func moveIcon(for move: CNMove) -> String {

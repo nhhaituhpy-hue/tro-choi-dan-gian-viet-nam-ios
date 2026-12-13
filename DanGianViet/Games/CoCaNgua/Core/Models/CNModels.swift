@@ -47,31 +47,41 @@ enum CNPlayerColor: Int, CaseIterable, Identifiable, Codable, Hashable, Sendable
         (startTrackIndex + 55) % 56
     }
 
-    /// Màu chủ đạo phong cách sơn mài cổ điển Việt Nam.
+    /// Tên ảnh quân Cá Ngựa gỗ chạm khắc sơn mài tương ứng trong Assets.
+    var horseAssetName: String {
+        switch self {
+        case .red: return "cn_horse_red"
+        case .yellow: return "cn_horse_yellow"
+        case .green: return "cn_horse_green"
+        case .blue: return "cn_horse_blue"
+        }
+    }
+
+    /// Bảng màu sắc tố dân gian Đông Hồ / Sơn Mài trầm ấm (Son Ta, Hoàng Thổ, Lục Bích, Lam Chàm).
     var primaryColor: Color {
         switch self {
-        case .red: return Color(red: 0.78, green: 0.14, blue: 0.13)
-        case .yellow: return Color(red: 0.86, green: 0.62, blue: 0.08)
-        case .green: return Color(red: 0.12, green: 0.54, blue: 0.27)
-        case .blue: return Color(red: 0.13, green: 0.36, blue: 0.72)
+        case .red: return Color(red: 0.62, green: 0.16, blue: 0.13)    // Đỏ Son Ta
+        case .yellow: return Color(red: 0.72, green: 0.51, blue: 0.12) // Vàng Hoàng Thổ
+        case .green: return Color(red: 0.18, green: 0.40, blue: 0.25)  // Xanh Lục Bích
+        case .blue: return Color(red: 0.15, green: 0.30, blue: 0.47)   // Xanh Lam Chàm
         }
     }
 
     var lightTint: Color {
         switch self {
-        case .red: return Color(red: 0.96, green: 0.78, blue: 0.75)
-        case .yellow: return Color(red: 0.99, green: 0.92, blue: 0.68)
-        case .green: return Color(red: 0.76, green: 0.92, blue: 0.80)
-        case .blue: return Color(red: 0.76, green: 0.86, blue: 0.97)
+        case .red: return Color(red: 0.91, green: 0.80, blue: 0.75)
+        case .yellow: return Color(red: 0.95, green: 0.89, blue: 0.73)
+        case .green: return Color(red: 0.81, green: 0.88, blue: 0.80)
+        case .blue: return Color(red: 0.79, green: 0.84, blue: 0.90)
         }
     }
 
     var deepColor: Color {
         switch self {
-        case .red: return Color(red: 0.48, green: 0.06, blue: 0.06)
-        case .yellow: return Color(red: 0.56, green: 0.37, blue: 0.03)
-        case .green: return Color(red: 0.06, green: 0.32, blue: 0.14)
-        case .blue: return Color(red: 0.06, green: 0.19, blue: 0.45)
+        case .red: return Color(red: 0.36, green: 0.08, blue: 0.06)
+        case .yellow: return Color(red: 0.43, green: 0.29, blue: 0.05)
+        case .green: return Color(red: 0.09, green: 0.23, blue: 0.13)
+        case .blue: return Color(red: 0.08, green: 0.16, blue: 0.28)
         }
     }
 
