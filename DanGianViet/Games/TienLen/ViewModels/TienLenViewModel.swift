@@ -129,6 +129,11 @@ final class TienLenViewModel: ObservableObject {
         selectedPlayValidation?.isValid == true
     }
 
+    /// Cho phép người chơi bấm "Kết thúc nhanh" khi đã đánh hết bài (Về Nhất / Nhì) để mô phỏng tức thì 3 máy còn lại!
+    var canFastForwardRound: Bool {
+        tablePhase == .playing && roundSettlement == nil && players[0].isFinished
+    }
+
     var statusHeaderText: String {
         switch tablePhase {
         case .readyToStart:
@@ -738,6 +743,207 @@ final class TienLenViewModel: ObservableObject {
             } else {
                 self.executePass(seat: seat)
             }
+        }
+    }
+
+    // MARK: - Fast-Forward Remaining Bots (Khi người chơi đã về Nhất / hết bài)
+
+    /// Mô phỏng tức thì phần còn lại giữa các máy bằng đúng luật & AI chuẩn để chốt Nhì – Ba – Bét và mở bảng tổng kết ngay!
+    func fastForwardRemainingBots() {
+        guard canFastForwardRound else { return }
+
+        aiTask?.cancel()
+        trickResetTask?.cancel()
+        bannerTask?.cancel()
+        pendingHumanFourPairCombo = nil
+
+        TLSoundManager.shared.play(.uiTap, volume: 0.72)
+        TLHapticManager.shared.tap()
+
+        var stepGuard = 0
+        var lastActingSeat = trick.lastPlayerIndex ?? currentTurnSeat
+
+        while stepGuard < 600 && roundSettlement == nil {
+            stepGuard += 1
+
+            let unfinished = players.filter { !$0.isFinished }
+            if unfinished.count <= 1 {
+                if let last = unfinished.first {
+                    players[last.seatIndex].finishRank = 4
+                }
+                commitPendingChopChainIfAny()
+                concludeNormalRound()
+                return
+            }
+
+            // Kiểm tra xem vòng hiện tại đã xong chưa (chủ vòng thắng vòng hoặc hưởng sái)
+            let activeCandidates = (1...4).map { (lastActingSeat + $0) % 4 }.filter { idx in
+                !players[idx].isFinished && !players[idx].hasPassedCurrentTrick
+            }
+            let trickOwner = trick.lastPlayerIndex
+            let trickWonByOwner = activeCandidates.count == 1 && activeCandidates[0] == trickOwner
+            let trickNoChallengers = activeCandidates.isEmpty
+
+            if !trick.isEmpty && (trickWonByOwner || trickNoChallengers) {
+                commitPendingChopChainIfAny()
+                let newLeader: Int
+                if let owner = trickOwner, !players[owner].isFinished {
+                    newLeader = owner
+                } else {
+                    let anchor = trickOwner ?? lastActingSeat
+                    newLeader = (1...4).map { (anchor + $0) % 4 }.first(where: { !players[$0].isFinished }) ?? unfinished[0].seatIndex
+                }
+                trick = TrickState()
+                for i in 0..<4 {
+                    players[i].hasPassedCurrentTrick = false
+                    players[i].skippedHeoValueK = 0
+                }
+                currentTurnSeat = newLeader
+                lastActingSeat = newLeader
+            }
+
+            // Đảm bảo ghế hiện tại là một máy chưa hết bài & chưa bỏ lượt
+            if players[currentTurnSeat].isFinished || players[currentTurnSeat].hasPassedCurrentTrick {
+                let refreshedActive = (1...4).map { (lastActingSeat + $0) % 4 }.filter { idx in
+                    !players[idx].isFinished && !players[idx].hasPassedCurrentTrick
+                }
+                if let next = refreshedActive.first {
+                    currentTurnSeat = next
+                } else {
+                    commitPendingChopChainIfAny()
+                    trick = TrickState()
+                    for i in 0..<4 {
+                        players[i].hasPassedCurrentTrick = false
+                        players[i].skippedHeoValueK = 0
+                    }
+                    currentTurnSeat = unfinished[0].seatIndex
+                }
+            }
+
+            let seat = currentTurnSeat
+            let minOpp = minOpponentRemainingCards(excluding: seat)
+            var chosenCombo: CardCombo? = TienLenAI.chooseMove(
+                for: players[seat],
+                trick: trick,
+                isFirstTurnOfRound1: isFirstTurnOfRound1,
+                minOpponentCards: minOpp,
+                difficulty: difficulty
+            )
+
+            // Phòng hộ nếu mở vòng trống mà AI không chọn được
+            if chosenCombo == nil && trick.isEmpty, let firstCard = players[seat].hand.first {
+                chosenCombo = CardCombo(kind: .single, cards: [firstCard])
+            }
+
+            if let combo = chosenCombo,
+               case .valid(let isChop, let chopAmountK, let isOutOfTurn) = TienLenRules.validatePlay(
+                   combo: combo,
+                   over: trick,
+                   player: players[seat],
+                   isFirstTurnOfRound1: isFirstTurnOfRound1
+               ) {
+                applyFastForwardPlay(
+                    seat: seat,
+                    combo: combo,
+                    isChop: isChop,
+                    chopAmountK: chopAmountK,
+                    isOutOfTurn: isOutOfTurn
+                )
+                lastActingSeat = seat
+
+                // Kiểm tra đã đủ 3 nhà hết bài chưa
+                let remainingNow = players.filter { !$0.isFinished }
+                if remainingNow.count <= 1 {
+                    if let last = remainingNow.first {
+                        players[last.seatIndex].finishRank = 4
+                    }
+                    commitPendingChopChainIfAny()
+                    concludeNormalRound()
+                    return
+                }
+
+                // Kiểm tra 4 Đôi Thông ngồi không chặt Đôi Heo / 4 Đôi Thông giữa các máy!
+                if combo.isPairOfHeo || combo.kind == .fourPairSequence {
+                    for offset in 1...3 {
+                        let cand = (seat + offset) % 4
+                        let p = players[cand]
+                        guard !p.isFinished, !p.isHuman, p.hasPassedCurrentTrick else { continue }
+                        let fourPairs = TienLenRules.findFourPairSequences(in: p.hand)
+                        if let chopCombo = fourPairs.first(where: {
+                            TienLenRules.validatePlay(combo: $0, over: trick, player: p, isFirstTurnOfRound1: false).isValid
+                        }),
+                           case .valid(let cChop, let cAmt, let cOut) = TienLenRules.validatePlay(
+                               combo: chopCombo,
+                               over: trick,
+                               player: p,
+                               isFirstTurnOfRound1: false
+                           ) {
+                            applyFastForwardPlay(seat: cand, combo: chopCombo, isChop: cChop, chopAmountK: cAmt, isOutOfTurn: cOut)
+                            lastActingSeat = cand
+                            break
+                        }
+                    }
+                }
+            } else {
+                // Máy bỏ lượt (ghi nhận chống ép phe nếu bỏ chặt heo)
+                if let target = trick.lastCombo,
+                   (target.isSingleHeo || target.isPairOfHeo),
+                   TienLenRules.hasAnyValidHeoChop(for: target, in: players[seat].hand, playerHasPassed: players[seat].hasPassedCurrentTrick) {
+                    players[seat].skippedHeoValueK = max(players[seat].skippedHeoValueK, target.heoTotalValueK)
+                }
+                players[seat].hasPassedCurrentTrick = true
+                lastActingSeat = seat
+            }
+
+            // Chuyển sang người tiếp theo chưa bỏ vòng (nếu còn)
+            let nextCandidates = (1...4).map { (lastActingSeat + $0) % 4 }.filter { idx in
+                !players[idx].isFinished && !players[idx].hasPassedCurrentTrick
+            }
+            if let next = nextCandidates.first(where: { $0 != lastActingSeat }) ?? nextCandidates.first {
+                currentTurnSeat = next
+            }
+        }
+
+        // Phòng hộ cực hạn nếu chạm giới hạn bước: chốt thứ hạng theo số lá còn lại
+        if roundSettlement == nil {
+            let remainingSorted = players.filter { !$0.isFinished }.sorted { $0.hand.count < $1.hand.count }
+            for p in remainingSorted {
+                players[p.seatIndex].finishRank = min(4, nextFinishRank)
+                nextFinishRank += 1
+            }
+            commitPendingChopChainIfAny()
+            concludeNormalRound()
+        }
+    }
+
+    private func applyFastForwardPlay(seat: Int, combo: CardCombo, isChop: Bool, chopAmountK: Int, isOutOfTurn: Bool) {
+        let previousPlayer = trick.lastPlayerIndex
+        let playedIds = Set(combo.cards.map(\.id))
+        players[seat].hand.removeAll { playedIds.contains($0.id) }
+        players[seat].cardsPlayedCount += combo.cards.count
+        if isOutOfTurn {
+            players[seat].hasPassedCurrentTrick = false
+        }
+        isFirstTurnOfRound1 = false
+
+        if isChop, let victim = previousPlayer {
+            trick.activeChopVictimIndex = victim
+            trick.activeChopChopperIndex = seat
+            trick.activeChopChainAmountK = chopAmountK
+        }
+
+        trick.lastCombo = combo
+        trick.lastPlayerIndex = seat
+        trick.playedHistory.append((playerIndex: seat, combo: combo))
+        if trick.playedHistory.count > 4 {
+            trick.playedHistory.removeFirst(trick.playedHistory.count - 4)
+        }
+
+        if players[seat].hand.isEmpty {
+            players[seat].finishRank = nextFinishRank
+            let rankTitle = (nextFinishRank == 1) ? "VỀ NHẤT!" : (nextFinishRank == 2 ? "VỀ NHÌ!" : "VỀ BA!")
+            seatActionBadge[seat] = rankTitle
+            nextFinishRank += 1
         }
     }
 

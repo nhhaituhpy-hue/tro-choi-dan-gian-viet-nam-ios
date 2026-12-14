@@ -597,7 +597,7 @@ struct TLGameView: View {
 
             Spacer(minLength: 4)
 
-            if viewModel.tablePhase == .playing {
+            if viewModel.tablePhase == .playing && !viewModel.humanPlayer.isFinished {
                 Button {
                     viewModel.toggleSortMode()
                 } label: {
@@ -712,7 +712,35 @@ struct TLGameView: View {
             }
 
             if hand.isEmpty {
-                if viewModel.tablePhase == .playing {
+                if viewModel.canFastForwardRound {
+                    VStack(spacing: isCompactH ? 6 : 10) {
+                        Text(viewModel.humanPlayer.finishRank == 1
+                             ? "Bạn đã về NHẤT! 3 máy đang tranh Nhì – Ba – Bét..."
+                             : "Bạn đã về hạng \(viewModel.humanPlayer.finishRank ?? 2)! Các máy đang đánh nốt...")
+                            .font(.system(size: isCompactH ? 11.5 : 13.5, weight: .bold, design: .serif))
+                            .foregroundStyle(FolkTheme.brightGold)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 5)
+                            .background(Capsule().fill(FolkTheme.darkWood.opacity(0.84)))
+
+                        Button {
+                            viewModel.fastForwardRemainingBots()
+                        } label: {
+                            HStack(spacing: 7) {
+                                Image(systemName: "forward.end.fill")
+                                    .font(.system(size: isCompactH ? 13 : 15, weight: .bold))
+                                Text("KẾT THÚC NHANH VÁN")
+                                    .font(.system(size: isCompactH ? 13 : 15.5, weight: .black, design: .serif))
+                                    .tracking(0.6)
+                            }
+                            .foregroundStyle(FolkTheme.brightGold)
+                            .padding(.horizontal, isCompactH ? 18 : 24)
+                            .padding(.vertical, isCompactH ? 8 : 11)
+                        }
+                        .buttonStyle(FolkActionButtonStyle(variant: .primaryRed))
+                        .scaleEffect(turnGlowPulse ? 1.03 : 0.99)
+                    }
+                } else if viewModel.tablePhase == .playing {
                     Text(viewModel.humanPlayer.finishRank == 1 ? "Bạn đã về NHẤT! Chờ các nhà tranh Nhì – Ba – Bét..." : "Bạn đã hết bài!")
                         .font(.system(size: 13, weight: .bold, design: .serif))
                         .foregroundStyle(FolkTheme.brightGold)
