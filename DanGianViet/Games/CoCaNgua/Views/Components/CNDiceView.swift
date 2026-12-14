@@ -358,7 +358,7 @@ private enum CNDiceFaceTextureCache {
                 cg.restoreGState()
 
                 // Bóng viền trên-trái bên trong hố chấm
-                cg.setStrokeColor(UIColor.black.opacity(0.32).cgColor)
+                cg.setStrokeColor(UIColor.black.withAlphaComponent(0.32).cgColor)
                 cg.setLineWidth(2.2)
                 cg.strokeEllipse(in: pipRect.insetBy(dx: 1.0, dy: 1.0))
             }
