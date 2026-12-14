@@ -30,20 +30,22 @@ struct HubHomeView: View {
 
     @State private var isMusicOn = HubFluteBGMPlayer.shared.isEnabled
     @State private var showAboutSheet = false
+    @State private var activeAnchorIndex: Int = 0
 
     var body: some View {
         GeometryReader { geo in
             let isCompactH = geo.size.height < 460
-            let hPad = max(14, min(30, geo.size.width * 0.028))
-            let cardSpacing: CGFloat = isCompactH ? 9 : 13
+            let hPad = max(16, min(36, geo.size.width * 0.034))
+            let cardSpacing: CGFloat = isCompactH ? 12 : 18
             let totalUsableW = max(320, geo.size.width - hPad * 2)
-            let fitsFiveInRow = geo.size.width >= 880
-            let cardWidth: CGFloat = fitsFiveInRow
-                ? floor((totalUsableW - cardSpacing * 4) / 5.0)
-                : max(168, floor((totalUsableW - cardSpacing * 2.4) / 3.4))
-            let cardHeight = max(178, min(geo.size.height * (isCompactH ? 0.64 : 0.66), isCompactH ? 245 : 445))
+            // Giữ kích thước thẻ game CỐ ĐỊNH to đẹp chuẩn 3 thẻ + hé mép thẻ thứ 4 (không bị thu nhỏ khi thêm nhiều game mới!)
+            let cardWidth: CGFloat = isCompactH
+                ? max(190, min(232, floor((totalUsableW - cardSpacing * 1.6) / 2.55)))
+                : max(240, min(304, floor((totalUsableW - cardSpacing * 2.0) / 3.25)))
+            let cardHeight = max(180, min(geo.size.height * (isCompactH ? 0.62 : 0.65), isCompactH ? 245 : 445))
+            let totalGames = FolkGameDestination.allCases.count
 
-            VStack(spacing: isCompactH ? 10 : 18) {
+            VStack(spacing: isCompactH ? 8 : 14) {
                 // Header: Huy hiệu + Tiêu đề Sân Đình + Nhạc sáo trúc + Thông tin
                 HStack(alignment: .center, spacing: 10) {
                     VStack(alignment: .leading, spacing: 3) {
@@ -122,27 +124,68 @@ struct HubHomeView: View {
                         .accessibilityLabel("Thông tin & Quyền riêng tư")
                     }
                 }
+                .padding(.horizontal, hPad)
 
                 Spacer(minLength: 0)
 
-                // 5 Thẻ Trò Chơi Dân Gian: iPad hiện trọn 5 thẻ trên 1 hàng; iPhone cuộn ngang mượt mà!
-                if fitsFiveInRow {
-                    fiveGameCardsRow(cardWidth: cardWidth, cardHeight: cardHeight, cardSpacing: cardSpacing, compact: isCompactH)
-                        .frame(width: totalUsableW, height: cardHeight, alignment: .center)
-                } else {
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        fiveGameCardsRow(cardWidth: cardWidth, cardHeight: cardHeight, cardSpacing: cardSpacing, compact: isCompactH)
-                            .padding(.horizontal, 2)
+                // Dải thẻ game cuộn ngang mượt mà kiểu Casual Carousel (giữ nguyên kích thước to đẹp kể cả khi mở rộng thêm nhiều game!)
+                ScrollViewReader { scrollProxy in
+                    ZStack {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            fiveGameCardsRow(cardWidth: cardWidth, cardHeight: cardHeight, cardSpacing: cardSpacing, compact: isCompactH)
+                                .padding(.horizontal, hPad)
+                                .padding(.vertical, 10)
+                        }
+                        .frame(width: geo.size.width, height: cardHeight + 20, alignment: .center)
+
+                        // Hai nút lướt nhanh Trái / Phải tinh tế ở mép màn hình (hỗ trợ cả vuốt tay lẫn bấm mũi tên)
+                        HStack {
+                            Button {
+                                HubFluteBGMPlayer.shared.playUITap()
+                                let targetIdx = activeAnchorIndex > 1 ? 1 : 0
+                                activeAnchorIndex = targetIdx
+                                withAnimation(.spring(response: 0.36, dampingFraction: 0.82)) {
+                                    scrollProxy.scrollTo(FolkGameDestination.allCases[targetIdx], anchor: .leading)
+                                }
+                            } label: {
+                                Image(systemName: "chevron.left")
+                                    .font(.system(size: isCompactH ? 13 : 16, weight: .black))
+                                    .foregroundStyle(FolkTheme.brightGold)
+                                    .frame(width: isCompactH ? 30 : 38, height: isCompactH ? 30 : 38)
+                            }
+                            .buttonStyle(FolkActionButtonStyle(variant: .subtlePill))
+                            .opacity(0.86)
+                            .accessibilityLabel("Cuộn sang trái")
+
+                            Spacer()
+
+                            Button {
+                                HubFluteBGMPlayer.shared.playUITap()
+                                let targetIdx = activeAnchorIndex < 3 ? min(3, totalGames - 1) : (totalGames - 1)
+                                activeAnchorIndex = targetIdx
+                                withAnimation(.spring(response: 0.36, dampingFraction: 0.82)) {
+                                    scrollProxy.scrollTo(FolkGameDestination.allCases[targetIdx], anchor: .trailing)
+                                }
+                            } label: {
+                                Image(systemName: "chevron.right")
+                                    .font(.system(size: isCompactH ? 13 : 16, weight: .black))
+                                    .foregroundStyle(FolkTheme.brightGold)
+                                    .frame(width: isCompactH ? 30 : 38, height: isCompactH ? 30 : 38)
+                            }
+                            .buttonStyle(FolkActionButtonStyle(variant: .subtlePill))
+                            .opacity(0.86)
+                            .accessibilityLabel("Cuộn sang phải xem thêm game")
+                        }
+                        .padding(.horizontal, max(6, hPad * 0.35))
                     }
-                    .frame(width: totalUsableW, height: cardHeight, alignment: .center)
                 }
 
                 Spacer(minLength: 0)
 
                 // Footer gọn gàng
                 HStack(spacing: 7) {
-                    Image(systemName: "leaf.fill").foregroundStyle(FolkTheme.warmGold).font(.system(size: 11))
-                    Text("Chạm vào trò chơi bất kỳ để vào sân đình • 100% Ngoại tuyến • Không quảng cáo")
+                    Image(systemName: "hand.draw.fill").foregroundStyle(FolkTheme.warmGold).font(.system(size: 11))
+                    Text("Vuốt ngang để chọn trong \(totalGames) trò chơi dân gian • 100% Ngoại tuyến • Không quảng cáo")
                         .font(.system(size: isCompactH ? 10 : 12, weight: .semibold))
                         .foregroundStyle(FolkTheme.parchment.opacity(0.88))
                         .lineLimit(1)
@@ -155,9 +198,9 @@ struct HubHomeView: View {
                         .fill(FolkTheme.darkWood.opacity(0.78))
                         .overlay(Capsule().strokeBorder(FolkTheme.warmGold.opacity(0.35), lineWidth: 0.9))
                 )
+                .padding(.horizontal, hPad)
             }
-            .padding(.horizontal, hPad)
-            .padding(.vertical, isCompactH ? 10 : 20)
+            .padding(.vertical, isCompactH ? 10 : 18)
             .frame(width: geo.size.width, height: geo.size.height)
         }
         .background {
@@ -212,6 +255,7 @@ struct HubHomeView: View {
                 HubFluteBGMPlayer.shared.playUITap()
                 onSelectGame(.oAnQuan)
             }
+            .id(FolkGameDestination.oAnQuan)
 
             gameCard(
                 title: "Bầu Cua",
@@ -238,6 +282,7 @@ struct HubHomeView: View {
                 HubFluteBGMPlayer.shared.playUITap()
                 onSelectGame(.bauCua)
             }
+            .id(FolkGameDestination.bauCua)
 
             gameCard(
                 title: "Tiến Lên",
@@ -259,6 +304,7 @@ struct HubHomeView: View {
                 HubFluteBGMPlayer.shared.playUITap()
                 onSelectGame(.tienLen)
             }
+            .id(FolkGameDestination.tienLen)
 
             gameCard(
                 title: "Cờ Cá Ngựa",
@@ -280,6 +326,7 @@ struct HubHomeView: View {
                 HubFluteBGMPlayer.shared.playUITap()
                 onSelectGame(.coCaNgua)
             }
+            .id(FolkGameDestination.coCaNgua)
 
             gameCard(
                 title: "Cờ Tướng",
@@ -300,6 +347,7 @@ struct HubHomeView: View {
                 HubFluteBGMPlayer.shared.playUITap()
                 onSelectGame(.coTuong)
             }
+            .id(FolkGameDestination.coTuong)
         }
     }
 
