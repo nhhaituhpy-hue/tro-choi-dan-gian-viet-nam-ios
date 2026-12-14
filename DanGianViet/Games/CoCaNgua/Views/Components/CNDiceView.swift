@@ -281,7 +281,9 @@ private enum CNDiceFaceTextureCache {
             let cg = ctx.cgContext
             let rect = CGRect(x: 0, y: 0, width: dim, height: dim)
 
-            // 1. Nền ngà gỗ cổ điển trầm ấm (gradient từ tâm sáng ấm ra viền ngà vàng)
+            // 1. Nền ngà gỗ cổ điển trầm ấm (tô kín nền ngà trước rồi phủ gradient từ tâm sáng ấm ra viền ngà vàng)
+            cg.setFillColor(UIColor(red: 0.98, green: 0.94, blue: 0.85, alpha: 1.0).cgColor)
+            cg.fill(rect)
             let colors = [
                 UIColor(red: 0.98, green: 0.94, blue: 0.85, alpha: 1.0).cgColor,
                 UIColor(red: 0.91, green: 0.84, blue: 0.70, alpha: 1.0).cgColor,
@@ -291,10 +293,10 @@ private enum CNDiceFaceTextureCache {
                 cg.drawRadialGradient(
                     grad,
                     startCenter: CGPoint(x: dim * 0.44, y: dim * 0.40),
-                    startRadius: dim * 0.05,
+                    startRadius: 0,
                     endCenter: CGPoint(x: dim * 0.50, y: dim * 0.50),
                     endRadius: dim * 0.72,
-                    options: [.drawsAfterEndLocation]
+                    options: [.drawsBeforeStartLocation, .drawsAfterEndLocation]
                 )
             }
 
@@ -349,10 +351,10 @@ private enum CNDiceFaceTextureCache {
                     cg.drawRadialGradient(
                         pGrad,
                         startCenter: CGPoint(x: c.x - pipRadius * 0.25, y: c.y - pipRadius * 0.25),
-                        startRadius: 1,
+                        startRadius: 0,
                         endCenter: CGPoint(x: c.x + pipRadius * 0.35, y: c.y + pipRadius * 0.35),
                         endRadius: pipRadius * 1.2,
-                        options: [.drawsAfterEndLocation]
+                        options: [.drawsBeforeStartLocation, .drawsAfterEndLocation]
                     )
                 }
                 cg.restoreGState()
