@@ -204,9 +204,9 @@ private struct CNDiceSceneKitRepresentable: UIViewRepresentable {
             let dirZ: Float = (spinSeed % 2 == 0) ? -1.0 : 1.0
 
             let finalEuler = SCNVector3(
-                target.x + dirX * twoPi * 2.0,
-                target.y + dirY * twoPi * 2.0,
-                target.z + dirZ * twoPi * 1.0
+                target.x + dirX * twoPi * 3.0,
+                target.y + dirY * twoPi * 3.0,
+                target.z + dirZ * twoPi * 2.0
             )
 
             // Đặt trước góc đích trên model layer để khi animation kết thúc chuyển giao liền mạch 0ms không giật!
@@ -216,19 +216,19 @@ private struct CNDiceSceneKitRepresentable: UIViewRepresentable {
             dieNode.position = SCNVector3(0, 0, 0)
             SCNTransaction.commit()
 
-            // 1. Xoay mượt 3 trục với đường cong giảm tốc tự nhiên (ease-out mượt như xúc xắc lăn chậm dần rồi dừng!)
+            // 1. Xoay mượt 3 trục (1.14s) với đường cong giảm tốc vật lý đều tay, thấy rõ từng mặt ngà lăn chậm dần rồi chốt điểm!
             let spinAnim = CABasicAnimation(keyPath: "eulerAngles")
             spinAnim.fromValue = NSValue(scnVector3: startEuler)
             spinAnim.toValue = NSValue(scnVector3: finalEuler)
-            spinAnim.duration = 0.64
-            spinAnim.timingFunction = CAMediaTimingFunction(controlPoints: 0.14, 0.94, 0.26, 1.0)
+            spinAnim.duration = 1.14
+            spinAnim.timingFunction = CAMediaTimingFunction(controlPoints: 0.22, 0.72, 0.32, 1.0)
             spinAnim.isRemovedOnCompletion = true
 
-            // 2. Đường cong nảy lên - rơi xuống - nảy nhẹ 2 nhịp trên trục Y (Parabolic 3D Bounce)
+            // 2. Đường cong nảy lên - rơi xuống - nảy nhẹ 3 nhịp tự nhiên trên trục Y (Parabolic 3D Bounce 1.18s)
             let bounceAnim = CAKeyframeAnimation(keyPath: "position.y")
-            bounceAnim.values = [0.0, 0.44, 0.28, 0.0, 0.12, 0.0, 0.03, 0.0]
-            bounceAnim.keyTimes = [0.0, 0.24, 0.44, 0.66, 0.78, 0.88, 0.94, 1.0]
-            bounceAnim.duration = 0.68
+            bounceAnim.values = [0.0, 0.46, 0.26, 0.0, 0.17, 0.0, 0.06, 0.0]
+            bounceAnim.keyTimes = [0.0, 0.20, 0.36, 0.50, 0.66, 0.80, 0.90, 1.0]
+            bounceAnim.duration = 1.18
             bounceAnim.timingFunctions = [
                 CAMediaTimingFunction(name: .easeOut),
                 CAMediaTimingFunction(name: .easeIn),
@@ -240,11 +240,11 @@ private struct CNDiceSceneKitRepresentable: UIViewRepresentable {
             ]
             bounceAnim.isRemovedOnCompletion = true
 
-            // 3. Tiến gần camera nhẹ khi tung lên rồi đáp gọn xuống chiếu
+            // 3. Tiến gần camera nhẹ khi tung lên rồi đáp gọn xuống chiếu (1.16s)
             let depthAnim = CAKeyframeAnimation(keyPath: "position.z")
-            depthAnim.values = [0.0, 0.24, 0.14, 0.0]
-            depthAnim.keyTimes = [0.0, 0.30, 0.62, 1.0]
-            depthAnim.duration = 0.66
+            depthAnim.values = [0.0, 0.26, 0.14, 0.0]
+            depthAnim.keyTimes = [0.0, 0.28, 0.62, 1.0]
+            depthAnim.duration = 1.16
             depthAnim.isRemovedOnCompletion = true
 
             dieNode.addAnimation(spinAnim, forKey: "diceTumbleSpin")

@@ -173,12 +173,16 @@ final class CNViewModel: ObservableObject {
         flowTask = Task { [weak self] in
             guard let self else { return }
 
-            // Chờ viên xúc xắc 3D xoay tròn & nảy đáp gọn (~0.68s), rung nhẹ khi chạm bàn ở mốc 0.45s & chốt điểm ở 0.70s
-            try? await Task.sleep(nanoseconds: 450_000_000)
+            // Chờ viên xúc xắc 3D xoay tròn & nảy đáp gọn (~1.18s), rung nhịp chạm bàn ở 0.56s, 0.92s & chốt điểm ở 1.20s
+            try? await Task.sleep(nanoseconds: 560_000_000)
             if Task.isCancelled { return }
             CNHapticManager.shared.hop()
 
-            try? await Task.sleep(nanoseconds: 250_000_000)
+            try? await Task.sleep(nanoseconds: 360_000_000)
+            if Task.isCancelled { return }
+            CNHapticManager.shared.hop()
+
+            try? await Task.sleep(nanoseconds: 280_000_000)
             if Task.isCancelled { return }
             CNHapticManager.shared.diceLand()
 
