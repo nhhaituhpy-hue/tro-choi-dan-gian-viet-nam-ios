@@ -257,7 +257,7 @@ struct CNGameView: View {
 
     private func controlPanel(width: CGFloat, height: CGFloat, compact: Bool) -> some View {
         let actor = viewModel.currentPlayer
-        let diceSize: CGFloat = compact ? 62 : 84
+        let diceSize: CGFloat = compact ? 70 : 94
 
         return VStack(spacing: compact ? 8 : 13) {
             // 1. Thẻ báo lượt hiện tại rõ ràng

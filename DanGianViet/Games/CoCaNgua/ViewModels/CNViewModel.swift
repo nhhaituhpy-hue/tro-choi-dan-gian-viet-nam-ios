@@ -166,22 +166,20 @@ final class CNViewModel: ObservableObject {
 
         let finalRoll = CNEngine.rollDie()
 
+        // Kích hoạt 1 nhịp tung xúc xắc 3D SceneKit xoay tròn liên tục mượt mà rồi dừng chính xác tại mặt `finalRoll`!
+        self.diceValue = finalRoll
+        self.diceRollSpinCount += 1
+
         flowTask = Task { [weak self] in
             guard let self else { return }
 
-            // Hiệu ứng lắc xúc xắc 6 nhịp siêu mượt (~0.26s), dứt khoát, không bị trễ
-            let tumbleFrames = 6
-            for step in 0..<tumbleFrames {
-                if Task.isCancelled { return }
-                let previewFace = ((finalRoll + step * 2 + 1) % 6) + 1
-                self.diceValue = previewFace
-                self.diceRollSpinCount += 1
-                try? await Task.sleep(nanoseconds: 44_000_000)
-            }
+            // Chờ viên xúc xắc 3D xoay tròn & nảy đáp gọn (~0.68s), rung nhẹ khi chạm bàn ở mốc 0.45s & chốt điểm ở 0.70s
+            try? await Task.sleep(nanoseconds: 450_000_000)
             if Task.isCancelled { return }
+            CNHapticManager.shared.hop()
 
-            self.diceValue = finalRoll
-            self.diceRollSpinCount += 1
+            try? await Task.sleep(nanoseconds: 250_000_000)
+            if Task.isCancelled { return }
             CNHapticManager.shared.diceLand()
 
             let moves = CNEngine.validMoves(for: self.boardState, diceValue: finalRoll, rules: self.rules)
