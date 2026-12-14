@@ -50,7 +50,7 @@ final class BauCuaViewModel: ObservableObject {
     var statusBannerText: String {
         switch phase {
         case .openInitial:
-            return "Bát đang mở • Chạm Đậy Nắp trên bát để bắt đầu"
+            return "Bát đang mở • Chạm Đậy Nắp hoặc kéo chén lên đĩa!"
         case .closed:
             return settings.shakeDeviceEnabled
                 ? "Đã đậy nắp • Chạm Xóc Bát hoặc lắc nhẹ máy!"
@@ -104,11 +104,11 @@ final class BauCuaViewModel: ObservableObject {
 
         cancelCelebration()
         revealTask?.cancel()
-        lidDragOffset = .zero
         hasShakenSinceClose = false
         hasUnrecordedRoll = false
 
-        withAnimation(.spring(response: 0.44, dampingFraction: 0.78)) {
+        withAnimation(.spring(response: 0.42, dampingFraction: 0.78)) {
+            lidDragOffset = .zero
             phase = .closed
         }
 

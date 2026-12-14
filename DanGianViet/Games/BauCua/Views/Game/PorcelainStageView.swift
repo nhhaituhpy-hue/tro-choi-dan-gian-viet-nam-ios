@@ -9,11 +9,14 @@ struct PorcelainStageView: View {
     let stageSize: CGFloat
 
     @State private var pulseReady = false
+    @State private var isDraggingToCover = false
 
     var body: some View {
         let plateDiameter = stageSize * 0.86
         let dieSize = plateDiameter * 0.228
         let bowlDiameter = plateDiameter * 0.80
+        let coverDragProgress = openCoverProgress(plateDiameter: plateDiameter)
+        let readyToSnapClose = isDraggingToCover && isWithinCoverSnapZone(plateDiameter: plateDiameter)
 
         ZStack {
             // 1. Ánh hào quang vàng rực dưới đĩa khi ra 2 mặt hoặc 3 mặt giống nhau
@@ -60,6 +63,24 @@ struct PorcelainStageView: View {
                     .opacity(viewModel.phase == .shaking ? 0.0 : 1.0)
                 }
 
+                // Vòng sáng gợi ý khi kéo chén/bát từ bên ngoài lại gần đĩa để đậy nắp
+                if isDraggingToCover {
+                    Circle()
+                        .strokeBorder(
+                            readyToSnapClose ? FolkTheme.goldBorderGradient : LinearGradient(
+                                colors: [FolkTheme.warmGold.opacity(0.65), FolkTheme.parchment.opacity(0.4)],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            ),
+                            style: StrokeStyle(lineWidth: readyToSnapClose ? 3.6 : 2.2, dash: readyToSnapClose ? [] : [7, 5])
+                        )
+                        .frame(width: bowlDiameter + 12, height: bowlDiameter + 12)
+                        .scaleEffect(readyToSnapClose ? 1.03 : 0.98)
+                        .shadow(color: readyToSnapClose ? FolkTheme.brightGold.opacity(0.65) : .clear, radius: 10)
+                        .animation(.easeOut(duration: 0.16), value: readyToSnapClose)
+                        .allowsHitTesting(false)
+                }
+
                 // Vòng sáng dịu gợi ý khi bát đã xáo xong và sẵn sàng mở nắp
                 if viewModel.phase == .shaken {
                     Circle()
@@ -70,7 +91,8 @@ struct PorcelainStageView: View {
                         .allowsHitTesting(false)
                 }
 
-                // Nắp bát sứ Bát Tràng tích hợp trực tiếp nút Đậy Nắp / Xóc Bát / Mở Nắp + kéo nặn bát!
+                // Nắp bát sứ Bát Tràng tích hợp trực tiếp nút Đậy Nắp / Xóc Bát / Mở Nắp
+                // + hỗ trợ cả KÉO CHÉN LÊN ĐĨA để đậy nắp lẫn KÉO NẮP "nặn bát" để mở!
                 CeramicBowlLidView(
                     diameter: bowlDiameter,
                     phase: viewModel.phase,
@@ -79,11 +101,11 @@ struct PorcelainStageView: View {
                     onShakeBowl: { viewModel.shakeBowl() },
                     onOpenLid: { viewModel.openLid() }
                 )
-                .scaleEffect(viewModel.phase.isLidCoveringPlate ? 1.0 : 0.74)
-                .rotationEffect(.degrees(viewModel.phase.isLidCoveringPlate ? 0 : -12))
+                .scaleEffect(viewModel.phase.isLidCoveringPlate ? 1.0 : (0.74 + 0.26 * coverDragProgress))
+                .rotationEffect(.degrees(viewModel.phase.isLidCoveringPlate ? 0 : -12.0 * (1.0 - coverDragProgress)))
                 .offset(lidBaseOffset(plateDiameter: plateDiameter))
-                .offset(viewModel.phase.isLidCoveringPlate ? viewModel.lidDragOffset : .zero)
-                .simultaneousGesture(lidInteractionGesture)
+                .offset(viewModel.lidDragOffset)
+                .simultaneousGesture(lidInteractionGesture(plateDiameter: plateDiameter))
             }
             .offset(viewModel.shakeOffset)
             .rotationEffect(.degrees(viewModel.shakeAngleDegrees))
@@ -120,16 +142,60 @@ struct PorcelainStageView: View {
         return CGSize(width: -plateDiameter * 0.86, height: -plateDiameter * 0.04)
     }
 
-    /// Kéo tay trực tiếp lên nắp bát ("nặn bát") khi nắp đang úp để tự tay mở bát mượt mà!
-    private var lidInteractionGesture: some Gesture {
-        DragGesture(minimumDistance: 14)
+    /// Tiến độ (0...1) khi người chơi đang kéo chén/bát từ bên ngoài tiến vào tâm đĩa để đậy nắp.
+    private func openCoverProgress(plateDiameter: CGFloat) -> CGFloat {
+        guard viewModel.phase.canCloseLid, isDraggingToCover else { return 0 }
+        let base = lidBaseOffset(plateDiameter: plateDiameter)
+        let openDist = max(1, hypot(base.width, base.height))
+        let curDist = hypot(base.width + viewModel.lidDragOffset.width, base.height + viewModel.lidDragOffset.height)
+        return max(0, min(1, 1.0 - curDist / openDist))
+    }
+
+    /// Kiểm tra chén đang kéo đã vào vùng hút để tự đậy lên đĩa chưa.
+    private func isWithinCoverSnapZone(plateDiameter: CGFloat) -> Bool {
+        let base = lidBaseOffset(plateDiameter: plateDiameter)
+        let curDist = hypot(base.width + viewModel.lidDragOffset.width, base.height + viewModel.lidDragOffset.height)
+        return curDist <= plateDiameter * 0.56
+    }
+
+    /// Kéo tay trực tiếp lên chén/bát:
+    /// - Khi bát đang mở (`.openInitial`, `.revealed`): kéo hoặc vuốt chén sang phải bỏ lên đĩa để ĐẬY NẮP song song nút bấm!
+    /// - Khi bát đã xóc xong (`.shaken`): kéo nắp "nặn bát" sang bất kỳ hướng nào để MỞ NẮP!
+    private func lidInteractionGesture(plateDiameter: CGFloat) -> some Gesture {
+        DragGesture(minimumDistance: 12, coordinateSpace: .global)
             .onChanged { value in
-                guard viewModel.phase.canOpenLid else { return }
-                let clampedX = max(-180, min(180, value.translation.width))
-                let clampedY = max(-180, min(180, value.translation.height))
-                viewModel.lidDragOffset = CGSize(width: clampedX, height: clampedY)
+                if viewModel.phase.canCloseLid {
+                    isDraggingToCover = true
+                    let clampedX = max(-90, min(plateDiameter * 1.15, value.translation.width))
+                    let clampedY = max(-plateDiameter * 0.65, min(plateDiameter * 0.65, value.translation.height))
+                    viewModel.lidDragOffset = CGSize(width: clampedX, height: clampedY)
+                } else if viewModel.phase.canOpenLid {
+                    isDraggingToCover = false
+                    let clampedX = max(-180, min(180, value.translation.width))
+                    let clampedY = max(-180, min(180, value.translation.height))
+                    viewModel.lidDragOffset = CGSize(width: clampedX, height: clampedY)
+                }
             }
             .onEnded { value in
+                if viewModel.phase.canCloseLid {
+                    let base = lidBaseOffset(plateDiameter: plateDiameter)
+                    let curDist = hypot(base.width + viewModel.lidDragOffset.width, base.height + viewModel.lidDragOffset.height)
+                    let swipedTowardPlate = value.predictedEndTranslation.width >= plateDiameter * 0.42
+                        && abs(value.translation.height) <= plateDiameter * 0.7
+                    let shouldClose = (curDist <= plateDiameter * 0.56) || swipedTowardPlate
+
+                    isDraggingToCover = false
+                    if shouldClose {
+                        viewModel.closeLid()
+                    } else {
+                        withAnimation(.spring(response: 0.34, dampingFraction: 0.76)) {
+                            viewModel.lidDragOffset = .zero
+                        }
+                    }
+                    return
+                }
+
+                isDraggingToCover = false
                 guard viewModel.phase.canOpenLid else {
                     withAnimation(.spring(response: 0.3, dampingFraction: 0.78)) {
                         viewModel.lidDragOffset = .zero
@@ -341,18 +407,23 @@ private struct CeramicBowlLidView: View {
 
         switch phase {
         case .openInitial, .revealed:
-            // Bát đang mở bên cạnh đĩa -> Nút ĐẬY NẮP nổi bật ngay chính giữa bát
+            // Bát đang mở bên cạnh đĩa -> Nút ĐẬY NẮP nổi bật ngay chính giữa + gợi ý kéo chén lên đĩa
             Button(action: onCloseLid) {
-                HStack(spacing: 6) {
-                    Image(systemName: "tray.and.arrow.down.fill")
-                        .font(.system(size: titleSize, weight: .bold))
-                    Text("ĐẬY NẮP")
-                        .font(.system(size: titleSize, weight: .black, design: .serif))
-                        .tracking(0.8)
+                VStack(spacing: 1.5) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "tray.and.arrow.down.fill")
+                            .font(.system(size: titleSize, weight: .bold))
+                        Text("ĐẬY NẮP")
+                            .font(.system(size: titleSize, weight: .black, design: .serif))
+                            .tracking(0.8)
+                    }
+                    Text("hoặc kéo lên đĩa")
+                        .font(.system(size: max(8, subSize - 0.5), weight: .semibold))
+                        .foregroundStyle(FolkTheme.parchment.opacity(0.92))
                 }
                 .foregroundStyle(FolkTheme.brightGold)
                 .padding(.horizontal, max(12, diameter * 0.09))
-                .padding(.vertical, max(8, diameter * 0.052))
+                .padding(.vertical, max(7, diameter * 0.048))
             }
             .buttonStyle(FolkActionButtonStyle(variant: .primaryRed))
             .scaleEffect(pulseReady ? 1.04 : 0.99)
