@@ -171,7 +171,7 @@ struct LTTicket: Equatable, Hashable, Codable, Identifiable {
     /// Tập toàn bộ 45 số có trên tờ giấy dò.
     var allNumbers: Set<Int> {
         var result = Set<Int>()
-        result.reserveCapacity(rowCount * numbersPerRow)
+        result.reserveCapacity(Self.rowCount * Self.numbersPerRow)
         for row in grid {
             for cell in row {
                 if let n = cell { result.insert(n) }
