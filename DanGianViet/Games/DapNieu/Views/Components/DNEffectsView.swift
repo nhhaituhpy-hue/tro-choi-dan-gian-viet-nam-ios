@@ -111,18 +111,23 @@ struct DNSwingArcFXView: View {
     }
 }
 
-// MARK: - 2. Hiệu ứng Đập Trúng & Vỡ Niêu Đất (Parabolic Pottery Shatter + Dust + Impact Flash)
+// MARK: - 2. Hiệu ứng Đập Trúng ("BỐP!") & Vỡ Niêu Rơi Xuống Đất Nảy Loảng Xoảng
 
-/// Hiệu ứng va chạm lóe sáng + 14 mảnh sành đất nung văng và rơi theo trọng lực thực + bụi gốm/hoa mai!
+/// Hiệu ứng va chạm lóe sáng + 18 mảnh sành đất nung văng tung, rơi xuống tận mặt sân gạch,
+/// nảy 2 nhịp tung bụi gạch và nằm rải rác trên sân trước khi mờ dần!
 struct DNClayShatterFXView: View {
     let burst: DNBurstEffect
+    /// Khoảng cách thẳng đứng thực tế từ tâm niêu đất xuống mặt sân gạch đỏ!
+    let groundDistance: CGFloat
     let scale: CGFloat
     @State private var startDate = Date()
 
     private struct ShardSpec {
         let vx: Double
         let vy: Double
+        let bounce: Double
         let spinSpeed: Double
+        let landAngle: Double
         let w: CGFloat
         let h: CGFloat
         let variant: Int
@@ -130,106 +135,193 @@ struct DNClayShatterFXView: View {
     }
 
     private static let shards: [ShardSpec] = [
-        ShardSpec(vx: -195, vy: -190, spinSpeed: -520, w: 20, h: 15, variant: 0, shade: 0),
-        ShardSpec(vx: 190,  vy: -205, spinSpeed: 480,  w: 19, h: 14, variant: 3, shade: 1),
-        ShardSpec(vx: -235, vy: -95,  spinSpeed: -640, w: 17, h: 12, variant: 1, shade: 2),
-        ShardSpec(vx: 240,  vy: -85,  spinSpeed: 610,  w: 18, h: 13, variant: 2, shade: 0),
-        ShardSpec(vx: -130, vy: -255, spinSpeed: -390, w: 16, h: 13, variant: 3, shade: 1),
-        ShardSpec(vx: 135,  vy: -265, spinSpeed: 410,  w: 17, h: 12, variant: 0, shade: 2),
-        ShardSpec(vx: -70,  vy: -285, spinSpeed: -280, w: 14, h: 11, variant: 1, shade: 0),
-        ShardSpec(vx: 75,   vy: -275, spinSpeed: 310,  w: 15, h: 10, variant: 2, shade: 1),
-        ShardSpec(vx: -165, vy: -20,  spinSpeed: -720, w: 14, h: 10, variant: 0, shade: 2),
-        ShardSpec(vx: 175,  vy: -15,  spinSpeed: 690,  w: 13, h: 10, variant: 1, shade: 0),
-        ShardSpec(vx: -95,  vy: -145, spinSpeed: -460, w: 12, h: 9,  variant: 2, shade: 1),
-        ShardSpec(vx: 105,  vy: -150, spinSpeed: 500,  w: 12, h: 9,  variant: 3, shade: 2),
-        ShardSpec(vx: -25,  vy: -220, spinSpeed: -340, w: 11, h: 9,  variant: 0, shade: 0),
-        ShardSpec(vx: 30,   vy: -230, spinSpeed: 360,  w: 11, h: 8,  variant: 1, shade: 1)
+        ShardSpec(vx: -210, vy: -175, bounce: 0.36, spinSpeed: -560, landAngle: -14, w: 22, h: 16, variant: 3, shade: 0),
+        ShardSpec(vx: 205,  vy: -195, bounce: 0.34, spinSpeed: 520,  landAngle: 12,  w: 21, h: 15, variant: 0, shade: 1),
+        ShardSpec(vx: -255, vy: -80,  bounce: 0.30, spinSpeed: -680, landAngle: 8,   w: 18, h: 13, variant: 1, shade: 2),
+        ShardSpec(vx: 260,  vy: -75,  bounce: 0.32, spinSpeed: 640,  landAngle: -10, w: 19, h: 13, variant: 2, shade: 0),
+        ShardSpec(vx: -145, vy: -245, bounce: 0.40, spinSpeed: -420, landAngle: 18,  w: 17, h: 13, variant: 3, shade: 1),
+        ShardSpec(vx: 150,  vy: -255, bounce: 0.38, spinSpeed: 440,  landAngle: -16, w: 18, h: 12, variant: 0, shade: 2),
+        ShardSpec(vx: -85,  vy: -275, bounce: 0.42, spinSpeed: -320, landAngle: 6,   w: 15, h: 11, variant: 1, shade: 0),
+        ShardSpec(vx: 90,   vy: -265, bounce: 0.41, spinSpeed: 350,  landAngle: -8,  w: 16, h: 11, variant: 2, shade: 1),
+        ShardSpec(vx: -175, vy: -15,  bounce: 0.28, spinSpeed: -740, landAngle: 15,  w: 15, h: 10, variant: 0, shade: 2),
+        ShardSpec(vx: 180,  vy: -10,  bounce: 0.29, spinSpeed: 710,  landAngle: -12, w: 14, h: 10, variant: 1, shade: 0),
+        ShardSpec(vx: -110, vy: -130, bounce: 0.35, spinSpeed: -490, landAngle: -6,  w: 14, h: 10, variant: 2, shade: 1),
+        ShardSpec(vx: 115,  vy: -140, bounce: 0.36, spinSpeed: 510,  landAngle: 10,  w: 13, h: 9,  variant: 3, shade: 2),
+        ShardSpec(vx: -38,  vy: -210, bounce: 0.39, spinSpeed: -380, landAngle: 4,   w: 12, h: 9,  variant: 0, shade: 0),
+        ShardSpec(vx: 42,   vy: -220, bounce: 0.37, spinSpeed: 400,  landAngle: -5,  w: 12, h: 8,  variant: 1, shade: 1),
+        ShardSpec(vx: -135, vy: 25,   bounce: 0.25, spinSpeed: -620, landAngle: 11,  w: 11, h: 8,  variant: 2, shade: 0),
+        ShardSpec(vx: 128,  vy: 30,   bounce: 0.26, spinSpeed: 590,  landAngle: -9,  w: 11, h: 8,  variant: 3, shade: 2),
+        ShardSpec(vx: -60,  vy: -60,  bounce: 0.33, spinSpeed: -510, landAngle: 7,   w: 10, h: 7,  variant: 0, shade: 1),
+        ShardSpec(vx: 64,   vy: -55,  bounce: 0.34, spinSpeed: 470,  landAngle: -7,  w: 10, h: 7,  variant: 1, shade: 2)
     ]
+
+    /// Tính tọa độ (x, y), góc xoay và trạng thái chạm sàn gạch chính xác với 2 lần nảy!
+    private func shardPhysics(sp: ShardSpec, t: Double, floorY: Double, g: Double, s: Double) -> (x: CGFloat, y: CGFloat, rot: Double, bounced: Bool, bounceTime: Double) {
+        let vx0 = sp.vx * s
+        let vy0 = sp.vy * s
+        // Nghiệm dương của phương trình: vy0*t1 + 0.5*g*t1^2 = floorY
+        let disc = max(0.0, vy0 * vy0 + 2.0 * g * floorY)
+        let t1 = max(0.05, (-vy0 + sqrt(disc)) / g)
+
+        if t < t1 {
+            let x = vx0 * t
+            let y = vy0 * t + 0.5 * g * t * t
+            return (CGFloat(x), CGFloat(y), sp.spinSpeed * t, false, t1)
+        }
+
+        // Lần chạm sân gạch thứ nhất -> nảy lên!
+        let x1 = vx0 * t1
+        let vImpact1 = vy0 + g * t1
+        let vy1 = -vImpact1 * sp.bounce
+        let vx1 = vx0 * 0.52
+        let dt1 = t - t1
+        let air1 = max(0.04, -2.0 * vy1 / g)
+
+        if dt1 < air1 {
+            let x = x1 + vx1 * dt1
+            let y = min(floorY, floorY + vy1 * dt1 + 0.5 * g * dt1 * dt1)
+            let rot = sp.spinSpeed * t1 + (sp.spinSpeed * 0.45) * dt1
+            return (CGFloat(x), CGFloat(y), rot, true, t1)
+        }
+
+        // Lần nảy nhẹ thứ hai rồi trượt ngắn và nằm yên trên mặt sân gạch!
+        let x2 = x1 + vx1 * air1
+        let vy2 = vy1 * 0.42
+        let vx2 = vx1 * 0.42
+        let dt2 = dt1 - air1
+        let air2 = max(0.03, -2.0 * vy2 / g)
+
+        if dt2 < air2 {
+            let x = x2 + vx2 * dt2
+            let y = min(floorY, floorY + vy2 * dt2 + 0.5 * g * dt2 * dt2)
+            let rot = sp.landAngle + (1.0 - dt2 / air2) * 28.0
+            return (CGFloat(x), CGFloat(y), rot, true, t1)
+        }
+
+        // Nằm rải rác trên sân gạch đỏ
+        let skid = min(0.14, dt2 - air2)
+        let xFinal = x2 + vx2 * air2 + (vx2 * 0.35) * skid
+        return (CGFloat(xFinal), CGFloat(floorY), sp.landAngle, true, t1)
+    }
 
     var body: some View {
         TimelineView(.animation) { timeline in
-            let t = max(0.0, min(0.95, timeline.date.timeIntervalSince(startDate)))
-            let gravity = 760.0
+            let t = max(0.0, min(1.55, timeline.date.timeIntervalSince(startDate)))
+            let floorY = Double(max(95, groundDistance))
+            // Trọng lực tỉ lệ theo chiều cao sân để mảnh vỡ chạm đất đúng ~0.28s–0.44s khớp tiếng "loảng xoảng"!
+            let gravity = max(920.0, floorY * 5.2)
             let flashAlpha = max(0.0, 1.0 - t / 0.22)
-            let ringProgress = min(1.0, t / 0.42)
-            let dustProgress = min(1.0, t / 0.55)
-            let shardFade = t < 0.55 ? 1.0 : max(0.0, 1.0 - (t - 0.55) / 0.35)
-            let labelRise = min(1.0, t / 0.28)
-            let labelFade = t < 0.65 ? 1.0 : max(0.0, 1.0 - (t - 0.65) / 0.28)
+            let ringProgress = min(1.0, t / 0.40)
+            let dustProgress = min(1.0, t / 0.52)
+            let shardFade = t < 1.18 ? 1.0 : max(0.0, 1.0 - (t - 1.18) / 0.34)
+            let labelRise = min(1.0, t / 0.26)
+            let labelFade = t < 0.72 ? 1.0 : max(0.0, 1.0 - (t - 0.72) / 0.28)
+            let bopPopFade = t < 0.30 ? 1.0 : max(0.0, 1.0 - (t - 0.30) / 0.18)
 
             ZStack {
-                // 1. Khói bụi gốm ấm / rơm tỏa ra từ điểm vỡ
+                // 1. Khói bụi gốm ấm tỏa ra ngay điểm đập vỡ trên dây
                 ForEach(0..<5, id: \.self) { i in
                     let ang = Double(i) * (Double.pi * 2.0 / 5.0) + 0.3
-                    let dist = CGFloat(dustProgress) * 44.0 * scale
+                    let dist = CGFloat(dustProgress) * 46.0 * scale
                     Circle()
-                        .fill(dustColor.opacity((1.0 - dustProgress) * 0.55))
-                        .frame(width: (26 + CGFloat(dustProgress) * 28) * scale, height: (26 + CGFloat(dustProgress) * 28) * scale)
+                        .fill(dustColor.opacity((1.0 - dustProgress) * 0.58))
+                        .frame(width: (26 + CGFloat(dustProgress) * 30) * scale, height: (26 + CGFloat(dustProgress) * 30) * scale)
                         .offset(x: CGFloat(cos(ang)) * dist, y: CGFloat(sin(ang)) * dist)
                         .blur(radius: 4)
                 }
 
-                // 2. Vòng sóng xung kích đôi
+                // 2. Vòng sóng xung kích va chạm
                 Circle()
-                    .strokeBorder(shockwaveColor, lineWidth: max(1.5, (6.0 - CGFloat(ringProgress) * 5.0) * scale))
-                    .frame(width: (30 + CGFloat(ringProgress) * 140) * scale, height: (30 + CGFloat(ringProgress) * 140) * scale)
+                    .strokeBorder(shockwaveColor, lineWidth: max(1.5, (6.5 - CGFloat(ringProgress) * 5.2) * scale))
+                    .frame(width: (30 + CGFloat(ringProgress) * 145) * scale, height: (30 + CGFloat(ringProgress) * 145) * scale)
                     .opacity(1.0 - ringProgress)
 
                 if burst.potKind == .gold || burst.isBullseye {
                     Circle()
-                        .strokeBorder(FolkTheme.brightGold, lineWidth: max(1, (4.0 - CGFloat(ringProgress) * 3.5) * scale))
-                        .frame(width: (20 + CGFloat(ringProgress) * 180) * scale, height: (20 + CGFloat(ringProgress) * 180) * scale)
-                        .opacity((1.0 - ringProgress) * 0.85)
+                        .strokeBorder(FolkTheme.brightGold, lineWidth: max(1, (4.2 - CGFloat(ringProgress) * 3.6) * scale))
+                        .frame(width: (20 + CGFloat(ringProgress) * 185) * scale, height: (20 + CGFloat(ringProgress) * 185) * scale)
+                        .opacity((1.0 - ringProgress) * 0.88)
                 }
 
-                // 3. Chớp sao va chạm lóe sáng (Impact Flash Starburst)
+                // 3. Chớp sao va chạm lóe sáng + chữ "BỐP!" giòn tan ngay khoảnh khắc gậy chạm niêu!
                 if flashAlpha > 0.01 {
-                    DNStarburstShape(points: burst.potKind == .gold ? 12 : 8)
+                    DNStarburstShape(points: burst.potKind == .gold ? 12 : 9)
                         .fill(
                             RadialGradient(
                                 colors: [Color.white, burst.potKind == .gold ? FolkTheme.brightGold : Color.orange],
                                 center: .center,
                                 startRadius: 2,
-                                endRadius: 56 * scale
+                                endRadius: 60 * scale
                             )
                         )
-                        .frame(width: (68 + CGFloat(t) * 190) * scale, height: (68 + CGFloat(t) * 190) * scale)
+                        .frame(width: (72 + CGFloat(t) * 200) * scale, height: (72 + CGFloat(t) * 200) * scale)
                         .rotationEffect(.degrees(t * 95))
                         .opacity(flashAlpha)
                 }
 
-                // 4. 14 mảnh sành đất nung / mảnh vàng / cọng rơm bay theo quỹ đạo parabol có trọng lực!
-                ForEach(0..<Self.shards.count, id: \.self) { idx in
-                    let sp = Self.shards[idx]
-                    let px = CGFloat(sp.vx * t) * scale
-                    let py = CGFloat(sp.vy * t + 0.5 * gravity * t * t) * scale
-                    let rot = sp.spinSpeed * t
-
-                    Group {
-                        if burst.potKind == .straw {
-                            Capsule()
-                                .fill(shardColor(shade: sp.shade))
-                                .frame(width: sp.w * 1.4 * scale, height: max(3.5, sp.h * 0.34) * scale)
-                        } else {
-                            DNShardShape(variant: sp.variant)
-                                .fill(shardColor(shade: sp.shade))
-                                .overlay(
-                                    DNShardShape(variant: sp.variant)
-                                        .stroke(shardEdgeColor, lineWidth: 0.9)
-                                )
-                                .frame(width: sp.w * scale, height: sp.h * scale)
-                        }
-                    }
-                    .rotationEffect(.degrees(rot))
-                    .offset(x: px, y: py)
-                    .opacity(shardFade)
+                if bopPopFade > 0.01 && burst.potKind != .straw {
+                    Text("BỐP!")
+                        .font(.system(size: 26 * scale, weight: .black, design: .serif))
+                        .foregroundStyle(Color.white)
+                        .shadow(color: FolkTheme.lacquerRed, radius: 1.5, x: 0, y: 2)
+                        .shadow(color: Color.black.opacity(0.6), radius: 6, y: 3)
+                        .scaleEffect(0.7 + CGFloat(min(1.0, t / 0.12)) * 0.55)
+                        .rotationEffect(.degrees(-8))
+                        .opacity(bopPopFade)
                 }
 
-                // 5. Tia sao lấp lánh bổ sung cho Niêu Vàng & Đập Chuẩn Tâm
+                // 4. 18 mảnh sành vỡ rơi xuống mặt sân gạch, nảy 2 nhịp tung bụi gạch & nằm rải trên sân!
+                ForEach(0..<Self.shards.count, id: \.self) { idx in
+                    let sp = Self.shards[idx]
+                    let phys = shardPhysics(sp: sp, t: t, floorY: floorY, g: gravity, s: Double(scale))
+                    let floorDustAge = t - phys.bounceTime
+
+                    ZStack {
+                        // Bóng mảnh sành trên mặt sân khi chạm đất
+                        if phys.bounced {
+                            Ellipse()
+                                .fill(Color.black.opacity(0.32 * shardFade))
+                                .frame(width: sp.w * 0.9 * scale, height: max(3, sp.h * 0.32) * scale)
+                                .offset(x: phys.x, y: CGFloat(floorY) + 4 * scale)
+                        }
+
+                        // Bụi nhỏ tung lên từ mặt sân gạch ngay khi mảnh vỡ đập xuống!
+                        if floorDustAge >= 0 && floorDustAge < 0.24 && idx % 2 == 0 {
+                            let dp = floorDustAge / 0.24
+                            Circle()
+                                .fill(dustColor.opacity((1.0 - dp) * 0.6))
+                                .frame(width: (8 + CGFloat(dp) * 18) * scale, height: (6 + CGFloat(dp) * 12) * scale)
+                                .offset(x: phys.x, y: CGFloat(floorY) - CGFloat(dp * 6) * scale)
+                                .blur(radius: 1.8)
+                        }
+
+                        // Mảnh sành vỡ / mảnh vàng / cọng rơm
+                        Group {
+                            if burst.potKind == .straw {
+                                Capsule()
+                                    .fill(shardColor(shade: sp.shade))
+                                    .frame(width: sp.w * 1.45 * scale, height: max(3.5, sp.h * 0.34) * scale)
+                            } else {
+                                DNShardShape(variant: sp.variant)
+                                    .fill(shardColor(shade: sp.shade))
+                                    .overlay(
+                                        DNShardShape(variant: sp.variant)
+                                            .stroke(shardEdgeColor, lineWidth: 0.9)
+                                    )
+                                    .frame(width: sp.w * scale, height: sp.h * scale)
+                            }
+                        }
+                        .rotationEffect(.degrees(phys.rot))
+                        .offset(x: phys.x, y: phys.y)
+                        .opacity(shardFade)
+                    }
+                }
+
+                // 5. Tia sao lấp lánh cho Niêu Vàng & Đập Chuẩn Tâm
                 if burst.potKind == .gold || burst.isBullseye {
                     ForEach(0..<8, id: \.self) { i in
                         let ang = Double(i) * (Double.pi / 4.0) + 0.2
-                        let r = CGFloat(min(1.0, t / 0.55)) * 96.0 * scale
+                        let r = CGFloat(min(1.0, t / 0.55)) * 98.0 * scale
                         Image(systemName: "sparkle")
                             .font(.system(size: (13 + CGFloat(i % 3) * 4) * scale, weight: .bold))
                             .foregroundStyle(i % 2 == 0 ? FolkTheme.brightGold : Color.white)
@@ -238,7 +330,7 @@ struct DNClayShatterFXView: View {
                     }
                 }
 
-                // 6. Bảng điểm nổi bật bay lên ngay tại chỗ vỡ niêu
+                // 6. Bảng điểm bay lên gọn gàng phía trên
                 VStack(spacing: 2) {
                     Text(burst.headline)
                         .font(.system(size: (burst.potKind == .gold ? 20 : 17) * scale, weight: .black, design: .serif))
@@ -253,7 +345,7 @@ struct DNClayShatterFXView: View {
                         .shadow(color: Color.black.opacity(0.48), radius: 6, y: 3)
                 }
                 .scaleEffect(0.68 + CGFloat(labelRise) * 0.42)
-                .offset(y: (-28 - CGFloat(t) * 62) * scale)
+                .offset(y: (-36 - CGFloat(t) * 58) * scale)
                 .opacity(labelFade)
             }
         }

@@ -11,6 +11,9 @@ final class DNSoundManager {
     enum SFX: String, CaseIterable {
         case uiTap = "ui_tap"
         case whoosh = "dn_whoosh"
+        case bopHit = "dn_bop_hit"
+        case shardsClatter = "dn_shards_clatter"
+        case goldClatter = "dn_gold_clatter"
         case potSmash = "dn_pot_smash"
         case goldSmash = "dn_gold_smash"
         case strawPoof = "dn_straw_poof"

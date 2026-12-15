@@ -189,63 +189,113 @@ struct DNPotView: View {
     }
 }
 
-/// Cây gậy tre cột nơ đỏ dùng để vung đập niêu (kèm vòng vung mạnh & nơ đỏ phấp phới).
+/// 4 pha vung gậy tre vật lý: Chờ -> Lấy đà -> Chạm niêu ("BỐP!") -> Vung qua.
+enum DNStickSwingPhase: Equatable {
+    case ready
+    case windup
+    case impact
+    case followThrough
+}
+
+/// Cây gậy tre cột nơ đỏ xoay từ tay cầm phía dưới sao cho đầu gậy đập TRỰC DIỆN vào thân niêu đất!
 struct DNBambooStickView: View {
-    let height: CGFloat
-    let isSwinging: Bool
+    let length: CGFloat
+    let phase: DNStickSwingPhase
+
+    private var rotationDegrees: Double {
+        switch phase {
+        case .ready: return 26
+        case .windup: return 40
+        case .impact: return -14
+        case .followThrough: return -40
+        }
+    }
+
+    private var verticalShift: CGFloat {
+        switch phase {
+        case .ready: return 0
+        case .windup: return length * 0.04
+        case .impact: return -length * 0.03
+        case .followThrough: return -length * 0.05
+        }
+    }
+
+    private var swingAnimation: Animation {
+        switch phase {
+        case .ready: return .easeOut(duration: 0.22)
+        case .windup: return .easeOut(duration: 0.055)
+        case .impact: return .easeIn(duration: 0.075)
+        case .followThrough: return .easeOut(duration: 0.16)
+        }
+    }
 
     var body: some View {
+        let stickWidth = max(11, min(20, length * 0.068))
+        let isFast = (phase == .impact || phase == .followThrough)
+
         ZStack(alignment: .top) {
-            // Thân gậy tre có đốt tre xanh vàng ấm
-            RoundedRectangle(cornerRadius: 6, style: .continuous)
+            // Thân gậy tre dài chạm tới thân niêu, có các đốt tre tự nhiên
+            RoundedRectangle(cornerRadius: stickWidth * 0.45, style: .continuous)
                 .fill(
                     LinearGradient(
                         colors: [
-                            Color(red: 0.88, green: 0.80, blue: 0.44),
-                            Color(red: 0.64, green: 0.58, blue: 0.24),
-                            Color(red: 0.44, green: 0.40, blue: 0.16)
+                            Color(red: 0.90, green: 0.82, blue: 0.46),
+                            Color(red: 0.66, green: 0.59, blue: 0.25),
+                            Color(red: 0.44, green: 0.39, blue: 0.15)
                         ],
                         startPoint: .leading,
                         endPoint: .trailing
                     )
                 )
-                .frame(width: max(11, height * 0.14), height: height)
+                .frame(width: stickWidth, height: length)
                 .overlay(
-                    RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .strokeBorder(Color(red: 0.30, green: 0.26, blue: 0.10), lineWidth: 1.2)
+                    RoundedRectangle(cornerRadius: stickWidth * 0.45, style: .continuous)
+                        .strokeBorder(Color(red: 0.30, green: 0.25, blue: 0.09), lineWidth: 1.2)
                 )
                 .overlay(
-                    VStack(spacing: height * 0.24) {
-                        Rectangle().fill(Color(red: 0.34, green: 0.30, blue: 0.12)).frame(height: 2)
-                        Rectangle().fill(Color(red: 0.34, green: 0.30, blue: 0.12)).frame(height: 2)
+                    VStack(spacing: length * 0.19) {
+                        ForEach(0..<4, id: \.self) { _ in
+                            Rectangle()
+                                .fill(Color(red: 0.32, green: 0.28, blue: 0.10))
+                                .frame(height: 2.2)
+                        }
                     }
                 )
-                .shadow(color: Color.black.opacity(0.45), radius: 5, y: 3)
+                .shadow(color: Color.black.opacity(0.45), radius: 6, y: 3)
 
-            // Hai dải ruy-băng đỏ phấp phới theo lực vung gậy
+            // Tay cầm bọc vải đỏ ở gốc gậy tre
+            RoundedRectangle(cornerRadius: stickWidth * 0.45, style: .continuous)
+                .fill(FolkTheme.lacquerRed)
+                .frame(width: stickWidth * 1.12, height: length * 0.18)
+                .overlay(
+                    RoundedRectangle(cornerRadius: stickWidth * 0.45, style: .continuous)
+                        .strokeBorder(FolkTheme.warmGold.opacity(0.8), lineWidth: 1.1)
+                )
+                .offset(y: length * 0.82)
+
+            // Hai dải ruy-băng đỏ phấp phới gần đầu gậy theo lực vung
             HStack(spacing: 2) {
                 Capsule()
                     .fill(FolkTheme.lacquerRed)
-                    .frame(width: max(5, height * 0.055), height: max(18, height * 0.22))
-                    .rotationEffect(.degrees(isSwinging ? 38 : 16), anchor: .top)
+                    .frame(width: max(4.5, stickWidth * 0.34), height: max(18, length * 0.11))
+                    .rotationEffect(.degrees(isFast ? 46 : 16), anchor: .top)
                 Capsule()
                     .fill(FolkTheme.emberRed)
-                    .frame(width: max(5, height * 0.055), height: max(15, height * 0.18))
-                    .rotationEffect(.degrees(isSwinging ? 52 : -14), anchor: .top)
+                    .frame(width: max(4.5, stickWidth * 0.34), height: max(14, length * 0.09))
+                    .rotationEffect(.degrees(isFast ? 62 : -14), anchor: .top)
             }
-            .offset(x: isSwinging ? 6 : 2, y: height * 0.20)
+            .offset(x: isFast ? 8 : 2, y: length * 0.12)
 
-            // Nút nơ đỏ hội làng cột đầu gậy
+            // Nút nơ đỏ vàng hội làng cột gần đầu gậy
             Circle()
                 .fill(FolkTheme.lacquerRed)
-                .frame(width: max(15, height * 0.21), height: max(15, height * 0.21))
+                .frame(width: max(14, stickWidth * 1.15), height: max(14, stickWidth * 1.15))
                 .overlay(Circle().strokeBorder(FolkTheme.brightGold, lineWidth: 1.6))
-                .offset(y: height * 0.14)
+                .offset(y: length * 0.08)
         }
-        .scaleEffect(isSwinging ? 1.09 : 1.0, anchor: .bottom)
-        .rotationEffect(.degrees(isSwinging ? -44 : 18), anchor: .bottom)
-        .offset(y: isSwinging ? -height * 0.58 : 0)
-        .animation(.spring(response: 0.16, dampingFraction: 0.50), value: isSwinging)
+        .rotationEffect(.degrees(rotationDegrees), anchor: .bottom)
+        .offset(y: verticalShift)
+        .animation(swingAnimation, value: phase)
     }
 }
 

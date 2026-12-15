@@ -256,9 +256,15 @@ struct DNGameView: View {
             let poleInset = w * 0.055
             let ropeY = h * 0.16
             let baseDrop = h * 0.24
+            let potCenterY = ropeY + baseDrop
+            let floorY = h * 0.90
+            let groundDistance = max(95, floorY - potCenterY)
             let potSize = max(50, min(isCompactH ? 74 : 112, min(w * 0.125, h * 0.34)))
-            let stickH = max(68, min(isCompactH ? 96 : 155, h * 0.42))
+            let gripY = h * 0.95
+            // Chiều dài gậy tre tính chính xác theo hình học để lúc vung (.impact ở -14°) đầu gậy chạm ĐÚNG thân niêu!
+            let stickLength = max(92, (gripY - potCenterY) * 1.05)
             let strikerScreenX = CGFloat(vm.strikerX) * w
+            let stickGripX = strikerScreenX + stickLength * 0.242
 
             ZStack {
                 // Cột tre trái & phải giữ dây hội làng
@@ -315,33 +321,34 @@ struct DNGameView: View {
                     }
                 }
 
-                // Hiệu ứng vỡ niêu đất (lóe sáng va chạm + 14 mảnh sành rơi theo trọng lực + bụi gốm)
-                if let burst = vm.activeBurst {
+                // Hiệu ứng vỡ niêu đất (BỐP! + 18 mảnh sành rơi xuống mặt sân gạch nảy 2 nhịp loảng xoảng!)
+                ForEach(vm.activeBursts) { burst in
                     let bx = CGFloat(burst.x) * w
-                    let by = ropeY + baseDrop
-                    DNClayShatterFXView(burst: burst, scale: isCompactH ? 0.88 : 1.18)
-                        .id(burst.id)
-                        .position(x: bx, y: by)
-                        .zIndex(11)
+                    DNClayShatterFXView(
+                        burst: burst,
+                        groundDistance: groundDistance,
+                        scale: isCompactH ? 0.86 : 1.16
+                    )
+                    .id(burst.id)
+                    .position(x: bx, y: potCenterY)
+                    .zIndex(11)
                 }
 
                 // Hiệu ứng đập hụt niêu (xoáy gió & lời động viên)
                 if let miss = vm.activeMiss {
                     let mx = CGFloat(miss.x) * w
-                    let my = ropeY + baseDrop
                     DNMissWhooshFXView(scale: isCompactH ? 0.88 : 1.12)
                         .id(miss.id)
-                        .position(x: mx, y: my)
+                        .position(x: mx, y: potCenterY)
                         .zIndex(11)
                 }
 
                 // Hiệu ứng vệt sáng lưỡi liềm khi vung gậy tre
                 if let arc = vm.activeSwingArc {
                     let ax = CGFloat(arc.x) * w
-                    let ay = ropeY + baseDrop + potSize * 0.25
                     DNSwingArcFXView(scale: isCompactH ? 0.85 : 1.15)
                         .id(arc.id)
-                        .position(x: ax, y: ay)
+                        .position(x: ax, y: potCenterY + potSize * 0.18)
                         .zIndex(9)
                 }
 
@@ -354,17 +361,17 @@ struct DNGameView: View {
                         .zIndex(14)
                 }
 
-                // Vòng sáng điểm ngắm & Cây gậy tre trượt qua lại bên dưới
+                // Vòng sáng điểm ngắm & Cây gậy tre dài chạm đúng thân niêu khi vung!
                 ZStack {
                     // Điểm ngắm hoa mai vàng ở tầm niêu
                     Circle()
                         .strokeBorder(FolkTheme.brightGold.opacity(0.85), lineWidth: 2.2)
                         .background(Circle().fill(FolkTheme.lacquerRed.opacity(0.22)))
                         .frame(width: isCompactH ? 22 : 30, height: isCompactH ? 22 : 30)
-                        .position(x: strikerScreenX, y: ropeY + baseDrop)
+                        .position(x: strikerScreenX, y: potCenterY)
 
-                    DNBambooStickView(height: stickH, isSwinging: vm.isSwinging)
-                        .position(x: strikerScreenX, y: h - stickH * 0.44)
+                    DNBambooStickView(length: stickLength, phase: vm.swingPhase)
+                        .position(x: stickGripX, y: gripY - stickLength * 0.5)
                 }
                 .zIndex(8)
             }
