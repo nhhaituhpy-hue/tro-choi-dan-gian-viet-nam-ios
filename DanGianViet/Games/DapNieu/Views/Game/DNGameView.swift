@@ -135,12 +135,10 @@ struct DNGameView: View {
             }
             .buttonStyle(FolkActionButtonStyle(variant: .subtlePill))
 
-            // Trái: Hiển thị ĐỒNG HỒ 60s + tiến độ chuỗi X/10->+10s (chế độ 1 Phút) hoặc 3 TRÁI TIM + tiến độ X/10->❤️ (chế độ Theo Mạng)
+            // Trái: Hiển thị ĐỒNG HỒ 60s (chế độ 1 Phút) hoặc 3 TRÁI TIM (chế độ Theo Mạng) gọn gàng
             if rule == .timed60s {
                 let secInt = Int(ceil(vm.state.timeRemainingSeconds))
                 let isUrgent = secInt <= 10 && !vm.state.isFinished
-                let activeStreak = vm.state.activePlayer.currentStreak
-                let progressToBonus = activeStreak % DNPlayRule.healStreakStep
 
                 HStack(spacing: 6) {
                     Image(systemName: "timer")
@@ -149,15 +147,6 @@ struct DNGameView: View {
                     Text(String(format: "%02d:%02d", secInt / 60, secInt % 60))
                         .font(.system(size: isCompactH ? 14 : 17, weight: .black, design: .monospaced))
                         .foregroundStyle(isUrgent ? Color.white : FolkTheme.brightGold)
-
-                    if activeStreak > 0 {
-                        Text("\(progressToBonus == 0 ? DNPlayRule.healStreakStep : progressToBonus)/10→+10s")
-                            .font(.system(size: isCompactH ? 9.5 : 11, weight: .black, design: .rounded))
-                            .foregroundStyle(FolkTheme.brightGold)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background(Capsule().fill(Color.white.opacity(0.14)))
-                    }
                 }
                 .padding(.horizontal, 12)
                 .frame(minHeight: isCompactH ? 32 : 36)
@@ -167,29 +156,15 @@ struct DNGameView: View {
                         .overlay(Capsule().strokeBorder(isUrgent ? Color.white : FolkTheme.brightGold.opacity(0.8), lineWidth: 1.5))
                 )
             } else {
-                // Chế độ Theo Mạng: hiện trái tim của người đang chơi (hoặc Solo) + tiến độ chuỗi X/10 hồi tim!
                 let active = vm.state.activePlayer
-                let progressToHeal = active.currentStreak % DNPlayRule.healStreakStep
-
-                HStack(spacing: 7) {
-                    heartsRow(lives: active.lives, compact: isCompactH)
-
-                    if active.currentStreak > 0 {
-                        Text("\(progressToHeal == 0 ? DNPlayRule.healStreakStep : progressToHeal)/10→❤️")
-                            .font(.system(size: isCompactH ? 9.5 : 11, weight: .black, design: .rounded))
-                            .foregroundStyle(FolkTheme.brightGold)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background(Capsule().fill(Color.white.opacity(0.12)))
-                    }
-                }
-                .padding(.horizontal, 10)
-                .frame(minHeight: isCompactH ? 32 : 36)
-                .background(
-                    Capsule()
-                        .fill(FolkTheme.darkWood.opacity(0.90))
-                        .overlay(Capsule().strokeBorder(FolkTheme.warmGold.opacity(0.6), lineWidth: 1.2))
-                )
+                heartsRow(lives: active.lives, compact: isCompactH)
+                    .padding(.horizontal, 11)
+                    .frame(minHeight: isCompactH ? 32 : 36)
+                    .background(
+                        Capsule()
+                            .fill(FolkTheme.darkWood.opacity(0.90))
+                            .overlay(Capsule().strokeBorder(FolkTheme.warmGold.opacity(0.6), lineWidth: 1.2))
+                    )
             }
 
             Spacer(minLength: 4)
@@ -241,35 +216,21 @@ struct DNGameView: View {
                     }
                 }
             } else if let solo = vm.state.players.first {
-                HStack(spacing: 8) {
-                    HStack(spacing: 5) {
-                        Image(systemName: "star.fill")
-                            .foregroundStyle(FolkTheme.brightGold)
-                            .font(.system(size: 11.5))
-                        Text("\(solo.score) điểm")
-                            .font(.system(size: isCompactH ? 12.5 : 15, weight: .black, design: .rounded))
-                            .foregroundStyle(FolkTheme.brightGold)
-                    }
-                    .padding(.horizontal, 12)
-                    .frame(minHeight: isCompactH ? 32 : 36)
-                    .background(
-                        Capsule()
-                            .fill(FolkTheme.lacquerRed.opacity(0.92))
-                            .overlay(Capsule().strokeBorder(FolkTheme.brightGold, lineWidth: 1.5))
-                    )
-
-                    if solo.currentStreak >= 2 {
-                        HStack(spacing: 3) {
-                            Image(systemName: "flame.fill")
-                            Text("x\(solo.currentStreak)")
-                        }
-                        .font(.system(size: isCompactH ? 11.5 : 13.5, weight: .black, design: .rounded))
-                        .foregroundStyle(FolkTheme.darkWood)
-                        .padding(.horizontal, 10)
-                        .frame(minHeight: isCompactH ? 32 : 36)
-                        .background(Capsule().fill(FolkTheme.brightGold))
-                    }
+                HStack(spacing: 5) {
+                    Image(systemName: "star.fill")
+                        .foregroundStyle(FolkTheme.brightGold)
+                        .font(.system(size: 11.5))
+                    Text("\(solo.score) điểm")
+                        .font(.system(size: isCompactH ? 12.5 : 15, weight: .black, design: .rounded))
+                        .foregroundStyle(FolkTheme.brightGold)
                 }
+                .padding(.horizontal, 13)
+                .frame(minHeight: isCompactH ? 32 : 36)
+                .background(
+                    Capsule()
+                        .fill(FolkTheme.lacquerRed.opacity(0.92))
+                        .overlay(Capsule().strokeBorder(FolkTheme.brightGold, lineWidth: 1.5))
+                )
             }
 
             Spacer(minLength: 4)

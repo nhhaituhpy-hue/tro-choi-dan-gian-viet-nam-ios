@@ -2,12 +2,16 @@ import Combine
 import Foundation
 import SwiftUI
 
-/// Hiệu ứng vỡ niêu & mảnh sành rơi xuống sân gạch nảy loảng xoảng.
+/// Hiệu ứng vỡ niêu & mảnh sành rơi xuống sân gạch nảy loảng xoảng + chữ combo x2, x3, x4 kiểu Audition!
 struct DNBurstEffect: Identifiable, Equatable {
     let id = UUID()
     let x: Double
     let potKind: DNPotKind
     let isBullseye: Bool
+    let streak: Int
+    let pointsEarned: Int
+    let healedLife: Bool
+    let bonusSecondsAdded: Double
     let gift: DNGift?
     let headline: String
     let subtitle: String
@@ -299,11 +303,15 @@ final class DNViewModel: ObservableObject {
                     self.triggerRopeJolt(amplitude: 8.0)
                 }
 
-                // 2) 18 mảnh vỡ rơi tận mặt sân gạch nảy 2 nhịp
+                // 2) 18 mảnh vỡ rơi tận mặt sân gạch nảy 2 nhịp + combo x2, x3, x4... ngay chỗ niêu vỡ!
                 let burst = DNBurstEffect(
                     x: outcome.hitPotX ?? frozenX,
                     potKind: kind,
                     isBullseye: isBullseye,
+                    streak: outcome.newStreak,
+                    pointsEarned: outcome.pointsEarned,
+                    healedLife: outcome.healedLife,
+                    bonusSecondsAdded: outcome.bonusSecondsAdded,
                     gift: outcome.unlockedGift,
                     headline: outcome.headline,
                     subtitle: outcome.subtitle
@@ -361,6 +369,10 @@ final class DNViewModel: ObservableObject {
                     x: outcome.hitPotX ?? frozenX,
                     potKind: .straw,
                     isBullseye: false,
+                    streak: outcome.newStreak,
+                    pointsEarned: outcome.pointsEarned,
+                    healedLife: outcome.healedLife,
+                    bonusSecondsAdded: outcome.bonusSecondsAdded,
                     gift: nil,
                     headline: outcome.headline,
                     subtitle: outcome.subtitle

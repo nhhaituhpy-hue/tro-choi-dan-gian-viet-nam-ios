@@ -215,8 +215,19 @@ struct DNClayShatterFXView: View {
             let dustProgress = min(1.0, t / 0.52)
             let shardFade = t < 1.18 ? 1.0 : max(0.0, 1.0 - (t - 1.18) / 0.34)
             let labelRise = min(1.0, t / 0.26)
-            let labelFade = t < 0.72 ? 1.0 : max(0.0, 1.0 - (t - 0.72) / 0.28)
-            let bopPopFade = t < 0.30 ? 1.0 : max(0.0, 1.0 - (t - 0.30) / 0.18)
+            let labelFade = t < 0.80 ? 1.0 : max(0.0, 1.0 - (t - 0.80) / 0.30)
+            let bopPopFade = t < 0.24 ? 1.0 : max(0.0, 1.0 - (t - 0.24) / 0.14)
+            // Elastic overshoot bounce kiểu chữ Perfect x2, x3, x4 của Audition!
+            let elasticPop: CGFloat = {
+                if t < 0.12 {
+                    let u = t / 0.12
+                    return CGFloat(0.38 + 0.96 * u) // vọt lên 1.34
+                } else if t < 0.24 {
+                    let u = (t - 0.12) / 0.12
+                    return CGFloat(1.34 - 0.34 * u) // nhún nhẹ về 1.00
+                }
+                return 1.0
+            }()
 
             ZStack {
                 // 1. Khói bụi gốm ấm tỏa ra ngay điểm đập vỡ trên dây
@@ -236,7 +247,7 @@ struct DNClayShatterFXView: View {
                     .frame(width: (30 + CGFloat(ringProgress) * 145) * scale, height: (30 + CGFloat(ringProgress) * 145) * scale)
                     .opacity(1.0 - ringProgress)
 
-                if burst.potKind == .gold || burst.isBullseye {
+                if burst.potKind == .gold || burst.isBullseye || burst.streak >= 5 {
                     Circle()
                         .strokeBorder(FolkTheme.brightGold, lineWidth: max(1, (4.2 - CGFloat(ringProgress) * 3.6) * scale))
                         .frame(width: (20 + CGFloat(ringProgress) * 185) * scale, height: (20 + CGFloat(ringProgress) * 185) * scale)
@@ -259,7 +270,7 @@ struct DNClayShatterFXView: View {
                         .opacity(flashAlpha)
                 }
 
-                if bopPopFade > 0.01 && burst.potKind != .straw {
+                if bopPopFade > 0.01 && burst.potKind != .straw && burst.streak < 2 {
                     Text("BỐP!")
                         .font(.system(size: 26 * scale, weight: .black, design: .serif))
                         .foregroundStyle(Color.white)
@@ -317,8 +328,8 @@ struct DNClayShatterFXView: View {
                     }
                 }
 
-                // 5. Tia sao lấp lánh cho Niêu Vàng & Đập Chuẩn Tâm
-                if burst.potKind == .gold || burst.isBullseye {
+                // 5. Tia sao lấp lánh cho Niêu Vàng, Đập Chuẩn Tâm hoặc Chuỗi >= 5
+                if burst.potKind == .gold || burst.isBullseye || burst.streak >= 5 {
                     ForEach(0..<8, id: \.self) { i in
                         let ang = Double(i) * (Double.pi / 4.0) + 0.2
                         let r = CGFloat(min(1.0, t / 0.55)) * 98.0 * scale
@@ -330,22 +341,84 @@ struct DNClayShatterFXView: View {
                     }
                 }
 
-                // 6. Bảng điểm bay lên gọn gàng phía trên
-                VStack(spacing: 2) {
-                    Text(burst.headline)
-                        .font(.system(size: (burst.potKind == .gold ? 20 : 17) * scale, weight: .black, design: .serif))
-                        .foregroundStyle(burst.potKind == .straw ? FolkTheme.parchment : FolkTheme.brightGold)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 4)
-                        .background(
-                            Capsule()
-                                .fill(burst.potKind == .straw ? FolkTheme.darkWood.opacity(0.92) : FolkTheme.lacquerRed.opacity(0.96))
-                                .overlay(Capsule().strokeBorder(FolkTheme.brightGold, lineWidth: 1.6))
-                        )
-                        .shadow(color: Color.black.opacity(0.48), radius: 6, y: 3)
+                // 6. Chữ Combo kiểu Audition (x2, x3, x4, x5... x10!) bật tung ngay tại vị trí niêu vỡ!
+                VStack(spacing: 2 * scale) {
+                    if burst.streak >= 2 {
+                        let tierTitle: String = {
+                            if burst.healedLife { return "HỒI +1 ❤️" }
+                            if burst.bonusSecondsAdded > 0 { return "THƯỞNG +10s" }
+                            if burst.potKind == .gold { return "KHO BÁU" }
+                            if burst.streak >= 10 { return "HUYỀN THOẠI" }
+                            if burst.streak >= 5 { return "SIÊU ĐỈNH" }
+                            return burst.isBullseye ? "CHUẨN TÂM" : "TUYỆT VỜI"
+                        }()
+
+                        let comboGradient: LinearGradient = {
+                            if burst.streak >= 10 {
+                                return LinearGradient(
+                                    colors: [Color.white, FolkTheme.brightGold, Color(red: 1.0, green: 0.42, blue: 0.14)],
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                )
+                            } else if burst.streak >= 5 {
+                                return LinearGradient(
+                                    colors: [Color.white, FolkTheme.brightGold, Color.orange],
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                )
+                            } else {
+                                return LinearGradient(
+                                    colors: [Color.white, FolkTheme.brightGold],
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                )
+                            }
+                        }()
+
+                        Text(tierTitle)
+                            .font(.system(size: 12 * scale, weight: .black, design: .serif))
+                            .tracking(1.2)
+                            .foregroundStyle(Color.white)
+                            .shadow(color: FolkTheme.lacquerRed, radius: 2, y: 1.5)
+
+                        HStack(alignment: .firstTextBaseline, spacing: 1) {
+                            Text("X")
+                                .font(.system(size: (burst.streak >= 10 ? 28 : 24) * scale, weight: .black, design: .rounded))
+                            Text("\(burst.streak)")
+                                .font(.system(size: (burst.streak >= 10 ? 40 : (burst.streak >= 5 ? 36 : 32)) * scale, weight: .black, design: .rounded))
+                        }
+                        .foregroundStyle(comboGradient)
+                        .shadow(color: FolkTheme.lacquerRed, radius: 1.5, x: 0, y: 2.5)
+                        .shadow(color: Color.black.opacity(0.65), radius: 7, y: 4)
+
+                        if burst.pointsEarned > 0 {
+                            Text("+\(burst.pointsEarned)")
+                                .font(.system(size: 13 * scale, weight: .black, design: .rounded))
+                                .foregroundStyle(FolkTheme.brightGold)
+                                .padding(.horizontal, 9)
+                                .padding(.vertical, 2)
+                                .background(
+                                    Capsule()
+                                        .fill(FolkTheme.lacquerRed.opacity(0.94))
+                                        .overlay(Capsule().strokeBorder(FolkTheme.brightGold, lineWidth: 1.2))
+                                )
+                        }
+                    } else {
+                        Text(burst.headline)
+                            .font(.system(size: (burst.potKind == .gold ? 20 : 17) * scale, weight: .black, design: .serif))
+                            .foregroundStyle(burst.potKind == .straw ? FolkTheme.parchment : FolkTheme.brightGold)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 4)
+                            .background(
+                                Capsule()
+                                    .fill(burst.potKind == .straw ? FolkTheme.darkWood.opacity(0.92) : FolkTheme.lacquerRed.opacity(0.96))
+                                    .overlay(Capsule().strokeBorder(FolkTheme.brightGold, lineWidth: 1.6))
+                            )
+                            .shadow(color: Color.black.opacity(0.48), radius: 6, y: 3)
+                    }
                 }
-                .scaleEffect(0.68 + CGFloat(labelRise) * 0.42)
-                .offset(y: (-36 - CGFloat(t) * 58) * scale)
+                .scaleEffect(burst.streak >= 2 ? elasticPop : (0.68 + CGFloat(labelRise) * 0.42))
+                .offset(y: (-28 - CGFloat(t) * 52) * scale)
                 .opacity(labelFade)
             }
         }
