@@ -301,33 +301,26 @@ final class DNViewModel: ObservableObject {
                 self.spawnBurst(burst)
 
                 // 3) Sau +260ms -> tiếng mảnh gốm nảy "LOẢNG XOẢNG!" trên mặt sân!
+                // Chỉ lồng tiếng ở các mốc đập trúng liên tiếp 5, 10, 15, 20...
                 Task { @MainActor [weak self] in
                     try? await Task.sleep(nanoseconds: 260_000_000)
                     guard let self else { return }
                     if kind == .gold {
                         DNSoundManager.shared.play(.goldClatter, volume: 0.94)
-                        if outcome.healedLife {
-                            DNSoundManager.shared.speakRandomCheer(.healLife, force: true)
-                        } else {
-                            DNSoundManager.shared.speakRandomCheer(.goldHit)
-                        }
                     } else {
                         DNSoundManager.shared.play(.shardsClatter, volume: 0.94)
-                        if outcome.healedLife {
-                            DNSoundManager.shared.play(.giftUnlock, volume: 0.85)
-                            DNSoundManager.shared.speakRandomCheer(.healLife, force: true)
-                        } else if isNewGift {
-                            DNSoundManager.shared.play(.giftUnlock, volume: 0.65)
-                            if outcome.newStreak >= 2 {
-                                DNSoundManager.shared.speakRandomCheer(.bullseyeOrCombo)
-                            } else {
-                                DNSoundManager.shared.speakRandomCheer(.newGift)
-                            }
-                        } else if outcome.newStreak >= 3 || isBullseye {
-                            DNSoundManager.shared.speakRandomCheer(.bullseyeOrCombo)
+                        if outcome.healedLife || isNewGift {
+                            DNSoundManager.shared.play(.giftUnlock, volume: outcome.healedLife ? 0.85 : 0.65)
                         }
                     }
+                    if outcome.newStreak > 0 && outcome.newStreak % 5 == 0 {
+                        DNSoundManager.shared.playStreakMilestoneVoice(
+                            streak: outcome.newStreak,
+                            healedLife: outcome.healedLife
+                        )
+                    }
                     DNHapticManager.shared.tap()
+                    _ = self
                 }
 
                 if let gift = outcome.unlockedGift, (isNewGift || kind == .gold) {
@@ -341,9 +334,12 @@ final class DNViewModel: ObservableObject {
                 self.triggerRopeJolt(amplitude: 6.0)
                 if outcome.healedLife {
                     DNSoundManager.shared.play(.giftUnlock, volume: 0.85)
-                    DNSoundManager.shared.speakRandomCheer(.healLife, force: true)
-                } else {
-                    DNSoundManager.shared.speakRandomCheer(.strawDummy)
+                }
+                if outcome.newStreak > 0 && outcome.newStreak % 5 == 0 {
+                    DNSoundManager.shared.playStreakMilestoneVoice(
+                        streak: outcome.newStreak,
+                        healedLife: outcome.healedLife
+                    )
                 }
 
                 let burst = DNBurstEffect(
@@ -364,9 +360,6 @@ final class DNViewModel: ObservableObject {
                     self.triggerStageShake(intensity: 5.0)
                 }
                 self.activeMiss = DNMissEffect(x: frozenX)
-                if !self.state.isFinished && (outcome.lostLife || self.state.activePlayer.missedCount % 2 == 0) {
-                    DNSoundManager.shared.speakRandomCheer(.missEncourage)
-                }
             }
 
             let remainToFinishSwing = max(0.05, DNStickSwingMotion.totalDuration - DNStickSwingMotion.impactTimestamp)
@@ -516,20 +509,11 @@ final class DNViewModel: ObservableObject {
 
         DNSoundManager.shared.play(.victory, volume: 0.92)
         DNHapticManager.shared.victory()
-
-        if state.mode.isTwoPlayers {
-            if let winIdx = state.twoPlayerWinnerIndex {
-                DNSoundManager.shared.speakCheer("Chúc mừng \(state.players[winIdx].name) giành vương miện hội làng!")
-            } else {
-                DNSoundManager.shared.speakCheer("Hai người hòa điểm thật vui vẻ!")
-            }
-        } else {
-            if state.soloStarRating == 3 {
-                DNSoundManager.shared.speakRandomCheer(.victoryThreeStar, force: true)
-            } else {
-                DNSoundManager.shared.speakRandomCheer(.victoryGood, force: true)
-            }
-        }
+        DNSoundManager.shared.playFinishVoice(
+            isTwoPlayers: state.mode.isTwoPlayers,
+            isDraw: state.twoPlayerWinnerIndex == nil,
+            stars: state.soloStarRating
+        )
 
         withAnimation(.spring(response: 0.38, dampingFraction: 0.78)) {
             showFinishOverlay = true

@@ -10,7 +10,7 @@ struct DNSettingsView: View {
             Form {
                 Section("Âm Thanh & Cổ Vũ") {
                     Toggle("Hiệu ứng âm thanh (vung gậy, BỐP!, vỡ loảng xoảng)", isOn: $settings.soundEnabled)
-                    Toggle("Giọng tiếng Việt khen ngợi (không lặp câu)", isOn: $settings.voiceEnabled)
+                    Toggle("Giọng nữ cổ vũ (mốc 5, 10, 15... & kết thúc ván)", isOn: $settings.voiceEnabled)
                         .disabled(!settings.soundEnabled)
                     Toggle("Rung nhẹ (Haptics)", isOn: $settings.hapticsEnabled)
                 }

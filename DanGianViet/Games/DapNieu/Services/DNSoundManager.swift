@@ -2,8 +2,8 @@ import AVFoundation
 import Foundation
 import UIKit
 
-/// Quản lý âm thanh hội làng (vung gậy tre, vỡ niêu đất, niêu vàng, niêu rơm, hụt gậy, mở quà mới, trống thắng)
-/// & kho lời khen tiếng Việt đa dạng (cơ chế túi xáo trộn chống lặp câu!).
+/// Quản lý âm thanh hội làng (vung gậy tre, "BỐP!", vỡ niêu loảng xoảng, hụt gậy, mở quà, trống thắng)
+/// & giọng nữ trẻ tiếng Việt (`vi-VN-HoaiMyNeural` MP3) chỉ phát ở mốc chuỗi 5, 10, 15, 20... và khi kết thúc ván!
 @MainActor
 final class DNSoundManager {
     static let shared = DNSoundManager()
@@ -22,15 +22,23 @@ final class DNSoundManager {
         case victory = "dn_victory"
     }
 
-    enum CheerCategory: Hashable {
-        case goldHit
-        case bullseyeOrCombo
-        case newGift
-        case healLife
-        case strawDummy
-        case missEncourage
-        case victoryThreeStar
-        case victoryGood
+    enum Voice: String, CaseIterable {
+        case streak5A = "voice_dn_streak_5_a"
+        case streak5B = "voice_dn_streak_5_b"
+        case streak10A = "voice_dn_streak_10_a"
+        case streak10B = "voice_dn_streak_10_b"
+        case healA = "voice_dn_heal_a"
+        case healB = "voice_dn_heal_b"
+        case streak15A = "voice_dn_streak_15_a"
+        case streak15B = "voice_dn_streak_15_b"
+        case streak20A = "voice_dn_streak_20_a"
+        case streak20B = "voice_dn_streak_20_b"
+        case win3StarA = "voice_dn_win_3star_a"
+        case win3StarB = "voice_dn_win_3star_b"
+        case winGoodA = "voice_dn_win_good_a"
+        case winGoodB = "voice_dn_win_good_b"
+        case win2P = "voice_dn_win_2p"
+        case draw2P = "voice_dn_draw_2p"
     }
 
     var isEnabled: Bool = true
@@ -47,67 +55,10 @@ final class DNSoundManager {
     }
 
     private var sfxDataCache: [SFX: Data] = [:]
+    private var voiceDataCache: [Voice: Data] = [:]
     private var activePlayers: [AVAudioPlayer] = []
-    private let speechSynthesizer = AVSpeechSynthesizer()
-
-    /// Túi câu thoại xáo trộn theo từng nhóm để KHÔNG BAO GIỜ đọc trùng câu liên tiếp!
-    private var cheerBags: [CheerCategory: [String]] = [:]
-    private var lastSpokenLine: [CheerCategory: String] = [:]
-    private var lastCheerTimestamp: Date = .distantPast
-
-    private static let cheerPools: [CheerCategory: [String]] = [
-        .goldHit: [
-            "Ồ! Niêu vàng lấp lánh luôn!",
-            "Quá đỉnh! Trúng ngay kho báu!",
-            "Woa! Niêu vàng vỡ tan tành rồi!",
-            "Hay quá! Kho báu về tay rồi nè!",
-            "Rực rỡ quá! Thưởng lớn rồi!",
-            "Xuất sắc! Niêu vàng không thoát nổi!",
-            "Đập phát nào chất phát đó luôn!"
-        ],
-        .bullseyeOrCombo: [
-            "Đập chuẩn quá trời ơi!",
-            "Mắt tinh tay nhanh quá đi!",
-            "Bách phát bách trúng luôn nè!",
-            "Vỡ giòn tan, nghe quá đã!",
-            "Đỉnh cao hội làng luôn rồi!",
-            "Chuỗi đập siêu đỉnh!",
-            "Càng đánh càng hăng nè!"
-        ],
-        .newGift: [
-            "Oa! Mở được quà mới rồi!",
-            "Thêm món quà tuổi thơ mới nè!",
-            "Quà mới siêu dễ thương luôn!",
-            "Sưu tầm thêm quà hội làng rồi!"
-        ],
-        .healLife: [
-            "Tuyệt vời! Trúng mười niêu liên tiếp, hồi lại một mạng rồi!",
-            "Quá tài luôn! Cộng thêm một trái tim nữa nè!",
-            "Đỉnh cao! Tự hồi thêm một mạng rồi đó!"
-        ],
-        .strawDummy: [
-            "Ủa, toàn rơm không à!",
-            "Bụp một cái, bay đầy rơm luôn!",
-            "Hi hi, niêu rơm đánh lừa rồi!",
-            "Rơm bay phấp phới luôn nè!"
-        ],
-        .missEncourage: [
-            "Suýt trúng rồi, cố lên nhé!",
-            "Hụt nhẹ một chút thôi, thử lại nào!",
-            "Gần trúng lắm rồi đó!",
-            "Canh thêm xíu nữa là vỡ ngay!"
-        ],
-        .victoryThreeStar: [
-            "Xuất sắc quá! Ba ngôi sao vàng rực rỡ!",
-            "Quá tài luôn! Xứng danh trạng nguyên đập niêu!",
-            "Siêu đỉnh hội làng! Ba sao vàng trọn vẹn!"
-        ],
-        .victoryGood: [
-            "Giỏi lắm! Hoàn thành hội đập niêu rồi!",
-            "Vui quá! Chơi thêm ván nữa săn ba sao nhé!",
-            "Khá lắm! Đập thêm ván nữa phá kỷ lục nào!"
-        ]
-    ]
+    private var voicePlayer: AVAudioPlayer?
+    private var lastVoiceByGroup: [String: Voice] = [:]
 
     private init() {
         preloadAssets()
@@ -124,9 +75,8 @@ final class DNSoundManager {
     }
 
     func stopVoices() {
-        if speechSynthesizer.isSpeaking || speechSynthesizer.isPaused {
-            speechSynthesizer.stopSpeaking(at: .immediate)
-        }
+        voicePlayer?.stop()
+        voicePlayer = nil
     }
 
     func play(_ sfx: SFX, volume: Float = 0.88) {
@@ -144,47 +94,62 @@ final class DNSoundManager {
         }
     }
 
-    /// Chọn ngẫu nhiên 1 câu thoại mới từ túi xáo trộn (không lặp lại câu vừa đọc) và có giãn nhịp tự nhiên.
-    func speakRandomCheer(_ category: CheerCategory, force: Bool = false) {
-        guard isEnabled && isVoiceEnabled else { return }
-        let now = Date()
-        if !force && now.timeIntervalSince(lastCheerTimestamp) < 2.2 {
+    /// Chỉ phát giọng nữ trẻ ở đúng các mốc chuỗi bội số của 5 (5, 10, 15, 20, 25...).
+    func playStreakMilestoneVoice(streak: Int, healedLife: Bool) {
+        guard streak > 0 && streak % 5 == 0 else { return }
+
+        if healedLife {
+            playAlternating(group: "heal", choices: [.healA, .healB])
             return
         }
-        guard let line = nextLine(for: category) else { return }
-        lastCheerTimestamp = now
-        speakCheer(line)
+
+        switch streak {
+        case 5:
+            playAlternating(group: "s5", choices: [.streak5A, .streak5B])
+        case 10:
+            playAlternating(group: "s10", choices: [.streak10A, .streak10B])
+        case 15:
+            playAlternating(group: "s15", choices: [.streak15A, .streak15B])
+        default:
+            playAlternating(group: "s20", choices: [.streak20A, .streak20B])
+        }
     }
 
-    /// Đọc 1 câu thoại cụ thể (ví dụ tên người chiến thắng 2 người).
-    func speakCheer(_ text: String) {
+    /// Phát giọng nữ trẻ chúc mừng khi kết thúc ván chơi Đập Niêu.
+    func playFinishVoice(isTwoPlayers: Bool, isDraw: Bool, stars: Int) {
+        if isTwoPlayers {
+            playVoice(isDraw ? .draw2P : .win2P)
+        } else if stars >= 3 {
+            playAlternating(group: "win3", choices: [.win3StarA, .win3StarB])
+        } else {
+            playAlternating(group: "winGood", choices: [.winGoodA, .winGoodB])
+        }
+    }
+
+    private func playAlternating(group: String, choices: [Voice]) {
+        guard !choices.isEmpty else { return }
+        let pool = choices.count > 1 ? choices.filter { $0 != lastVoiceByGroup[group] } : choices
+        let chosen = pool.randomElement() ?? choices[0]
+        lastVoiceByGroup[group] = chosen
+        playVoice(chosen)
+    }
+
+    private func playVoice(_ voice: Voice, volume: Float = 0.94) {
         guard isEnabled && isVoiceEnabled else { return }
-        stopVoices()
-        HubFluteBGMPlayer.shared.duck(duration: 2.0)
-        let utterance = AVSpeechUtterance(string: text)
-        if let viVoice = AVSpeechSynthesisVoice(language: "vi-VN") {
-            utterance.voice = viVoice
+        guard let data = voiceDataCache[voice] else { return }
+        voicePlayer?.stop()
+        HubFluteBGMPlayer.shared.duck(duration: 2.2)
+        do {
+            let player = try AVAudioPlayer(data: data)
+            player.enableRate = true
+            player.rate = 1.09
+            player.volume = volume
+            player.prepareToPlay()
+            player.play()
+            voicePlayer = player
+        } catch {
+            voicePlayer = nil
         }
-        utterance.rate = 0.50
-        utterance.pitchMultiplier = 1.07
-        utterance.volume = 0.94
-        speechSynthesizer.speak(utterance)
-    }
-
-    private func nextLine(for category: CheerCategory) -> String? {
-        guard let pool = Self.cheerPools[category], !pool.isEmpty else { return nil }
-        var bag = cheerBags[category] ?? []
-        if bag.isEmpty {
-            bag = pool.shuffled()
-            // Tránh phát lại đúng câu cuối của vòng trước
-            if let last = lastSpokenLine[category], bag.count > 1, bag.first == last {
-                bag.swapAt(0, bag.count - 1)
-            }
-        }
-        let chosen = bag.removeFirst()
-        cheerBags[category] = bag
-        lastSpokenLine[category] = chosen
-        return chosen
     }
 
     private func preloadAssets() {
@@ -192,6 +157,12 @@ final class DNSoundManager {
             if let url = locateSound(named: sfx.rawValue, ext: "wav"),
                let data = try? Data(contentsOf: url) {
                 sfxDataCache[sfx] = data
+            }
+        }
+        for voice in Voice.allCases {
+            if let url = locateSound(named: voice.rawValue, ext: "mp3"),
+               let data = try? Data(contentsOf: url) {
+                voiceDataCache[voice] = data
             }
         }
     }
