@@ -189,91 +189,7 @@ struct DNPotView: View {
     }
 }
 
-/// Hiệu ứng mảnh sành văng tung tóe & món quà tuổi thơ bật bay lên khi vỡ niêu!
-struct DNBurstParticlesView: View {
-    let burst: DNBurstEffect
-    let scale: CGFloat
-    @State private var expanded = false
-
-    private let shardVectors: [(dx: CGFloat, dy: CGFloat, rot: Double, w: CGFloat)] = [
-        (-52, -36, -55, 16),
-        (48, -40, 48, 15),
-        (-62, 16, -95, 13),
-        (60, 22, 85, 14),
-        (-28, -56, -25, 12),
-        (30, -58, 35, 13),
-        (-24, 44, -120, 12),
-        (26, 46, 115, 11)
-    ]
-
-    var body: some View {
-        ZStack {
-            // Vòng sóng vỡ sáng rực
-            Circle()
-                .strokeBorder(
-                    burst.potKind == .gold ? FolkTheme.brightGold : (burst.potKind == .straw ? Color.yellow.opacity(0.6) : Color.orange),
-                    lineWidth: expanded ? 1.5 : 5
-                )
-                .frame(width: (expanded ? 120 : 28) * scale, height: (expanded ? 120 : 28) * scale)
-                .opacity(expanded ? 0 : 0.9)
-
-            // 8 mảnh gốm / rơm văng ra xung quanh
-            ForEach(0..<shardVectors.count, id: \.self) { idx in
-                let vec = shardVectors[idx]
-                RoundedRectangle(cornerRadius: 3, style: .continuous)
-                    .fill(shardColor(index: idx))
-                    .frame(width: vec.w * scale, height: (vec.w * 0.65) * scale)
-                    .rotationEffect(.degrees(expanded ? vec.rot * 2.2 : 0))
-                    .offset(
-                        x: expanded ? vec.dx * scale : 0,
-                        y: expanded ? vec.dy * scale : 0
-                    )
-                    .opacity(expanded ? 0.0 : 1.0)
-            }
-
-            // Món quà dân gian bật lên giữa ánh sáng!
-            VStack(spacing: 3) {
-                if let gift = burst.gift {
-                    Text(gift.emoji)
-                        .font(.system(size: 34 * scale))
-                        .shadow(color: Color.black.opacity(0.4), radius: 5, y: 2)
-                }
-                Text(burst.headline)
-                    .font(.system(size: 16 * scale, weight: .black, design: .serif))
-                    .foregroundStyle(burst.potKind == .straw ? FolkTheme.parchment : FolkTheme.brightGold)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 3)
-                    .background(
-                        Capsule()
-                            .fill(burst.potKind == .straw ? FolkTheme.darkWood.opacity(0.9) : FolkTheme.lacquerRed.opacity(0.94))
-                            .overlay(Capsule().strokeBorder(FolkTheme.brightGold, lineWidth: 1.4))
-                    )
-                    .shadow(color: Color.black.opacity(0.45), radius: 6, y: 3)
-            }
-            .offset(y: expanded ? -42 * scale : 0)
-            .scaleEffect(expanded ? 1.08 : 0.65)
-        }
-        .onAppear {
-            withAnimation(.easeOut(duration: 0.56)) {
-                expanded = true
-            }
-        }
-        .allowsHitTesting(false)
-    }
-
-    private func shardColor(index: Int) -> Color {
-        switch burst.potKind {
-        case .clay:
-            return index % 2 == 0 ? Color(red: 0.78, green: 0.34, blue: 0.16) : Color(red: 0.58, green: 0.22, blue: 0.09)
-        case .gold:
-            return index % 2 == 0 ? FolkTheme.brightGold : Color(red: 0.96, green: 0.72, blue: 0.14)
-        case .straw:
-            return index % 2 == 0 ? Color(red: 0.88, green: 0.80, blue: 0.52) : Color(red: 0.70, green: 0.62, blue: 0.36)
-        }
-    }
-}
-
-/// Cây gậy tre cột nơ đỏ dùng để vung đập niêu.
+/// Cây gậy tre cột nơ đỏ dùng để vung đập niêu (kèm vòng vung mạnh & nơ đỏ phấp phới).
 struct DNBambooStickView: View {
     let height: CGFloat
     let isSwinging: Bool
@@ -285,7 +201,7 @@ struct DNBambooStickView: View {
                 .fill(
                     LinearGradient(
                         colors: [
-                            Color(red: 0.86, green: 0.78, blue: 0.42),
+                            Color(red: 0.88, green: 0.80, blue: 0.44),
                             Color(red: 0.64, green: 0.58, blue: 0.24),
                             Color(red: 0.44, green: 0.40, blue: 0.16)
                         ],
@@ -293,7 +209,7 @@ struct DNBambooStickView: View {
                         endPoint: .trailing
                     )
                 )
-                .frame(width: max(10, height * 0.13), height: height)
+                .frame(width: max(11, height * 0.14), height: height)
                 .overlay(
                     RoundedRectangle(cornerRadius: 6, style: .continuous)
                         .strokeBorder(Color(red: 0.30, green: 0.26, blue: 0.10), lineWidth: 1.2)
@@ -306,16 +222,30 @@ struct DNBambooStickView: View {
                 )
                 .shadow(color: Color.black.opacity(0.45), radius: 5, y: 3)
 
-            // Dải nơ đỏ hội làng cột đầu gậy
+            // Hai dải ruy-băng đỏ phấp phới theo lực vung gậy
+            HStack(spacing: 2) {
+                Capsule()
+                    .fill(FolkTheme.lacquerRed)
+                    .frame(width: max(5, height * 0.055), height: max(18, height * 0.22))
+                    .rotationEffect(.degrees(isSwinging ? 38 : 16), anchor: .top)
+                Capsule()
+                    .fill(FolkTheme.emberRed)
+                    .frame(width: max(5, height * 0.055), height: max(15, height * 0.18))
+                    .rotationEffect(.degrees(isSwinging ? 52 : -14), anchor: .top)
+            }
+            .offset(x: isSwinging ? 6 : 2, y: height * 0.20)
+
+            // Nút nơ đỏ hội làng cột đầu gậy
             Circle()
                 .fill(FolkTheme.lacquerRed)
-                .frame(width: max(14, height * 0.20), height: max(14, height * 0.20))
-                .overlay(Circle().strokeBorder(FolkTheme.brightGold, lineWidth: 1.5))
+                .frame(width: max(15, height * 0.21), height: max(15, height * 0.21))
+                .overlay(Circle().strokeBorder(FolkTheme.brightGold, lineWidth: 1.6))
                 .offset(y: height * 0.14)
         }
-        .rotationEffect(.degrees(isSwinging ? -28 : 14), anchor: .bottom)
-        .offset(y: isSwinging ? -height * 0.52 : 0)
-        .animation(.spring(response: 0.18, dampingFraction: 0.55), value: isSwinging)
+        .scaleEffect(isSwinging ? 1.09 : 1.0, anchor: .bottom)
+        .rotationEffect(.degrees(isSwinging ? -44 : 18), anchor: .bottom)
+        .offset(y: isSwinging ? -height * 0.58 : 0)
+        .animation(.spring(response: 0.16, dampingFraction: 0.50), value: isSwinging)
     }
 }
 

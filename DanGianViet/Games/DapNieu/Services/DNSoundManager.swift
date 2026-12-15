@@ -2,8 +2,8 @@ import AVFoundation
 import Foundation
 import UIKit
 
-/// Quản lý âm thanh hội làng (tiếng vung gậy tre, vỡ niêu đất, niêu vàng, niêu rơm, trống chiến thắng)
-/// & giọng khen ngợi tiếng Việt thân thiện cho bé.
+/// Quản lý âm thanh hội làng (vung gậy tre, vỡ niêu đất, niêu vàng, niêu rơm, hụt gậy, mở quà mới, trống thắng)
+/// & kho lời khen tiếng Việt đa dạng (cơ chế túi xáo trộn chống lặp câu!).
 @MainActor
 final class DNSoundManager {
     static let shared = DNSoundManager()
@@ -14,7 +14,19 @@ final class DNSoundManager {
         case potSmash = "dn_pot_smash"
         case goldSmash = "dn_gold_smash"
         case strawPoof = "dn_straw_poof"
+        case missWhiff = "dn_miss_whiff"
+        case giftUnlock = "dn_gift_unlock"
         case victory = "dn_victory"
+    }
+
+    enum CheerCategory: Hashable {
+        case goldHit
+        case bullseyeOrCombo
+        case newGift
+        case strawDummy
+        case missEncourage
+        case victoryThreeStar
+        case victoryGood
     }
 
     var isEnabled: Bool = true
@@ -33,6 +45,60 @@ final class DNSoundManager {
     private var sfxDataCache: [SFX: Data] = [:]
     private var activePlayers: [AVAudioPlayer] = []
     private let speechSynthesizer = AVSpeechSynthesizer()
+
+    /// Túi câu thoại xáo trộn theo từng nhóm để KHÔNG BAO GIỜ đọc trùng câu liên tiếp!
+    private var cheerBags: [CheerCategory: [String]] = [:]
+    private var lastSpokenLine: [CheerCategory: String] = [:]
+    private var lastCheerTimestamp: Date = .distantPast
+
+    private static let cheerPools: [CheerCategory: [String]] = [
+        .goldHit: [
+            "Ồ! Niêu vàng lấp lánh luôn!",
+            "Quá đỉnh! Trúng ngay kho báu!",
+            "Woa! Niêu vàng vỡ tan tành rồi!",
+            "Hay quá! Kho báu về tay rồi nè!",
+            "Rực rỡ quá! Thưởng lớn rồi!",
+            "Xuất sắc! Niêu vàng không thoát nổi!",
+            "Đập phát nào chất phát đó luôn!"
+        ],
+        .bullseyeOrCombo: [
+            "Đập chuẩn quá trời ơi!",
+            "Mắt tinh tay nhanh quá đi!",
+            "Bách phát bách trúng luôn nè!",
+            "Vỡ giòn tan, nghe quá đã!",
+            "Đỉnh cao hội làng luôn rồi!",
+            "Chuỗi đập siêu đỉnh!",
+            "Càng đánh càng hăng nè!"
+        ],
+        .newGift: [
+            "Oa! Mở được quà mới rồi!",
+            "Thêm món quà tuổi thơ mới nè!",
+            "Quà mới siêu dễ thương luôn!",
+            "Sưu tầm thêm quà hội làng rồi!"
+        ],
+        .strawDummy: [
+            "Ủa, toàn rơm không à!",
+            "Bụp một cái, bay đầy rơm luôn!",
+            "Hi hi, niêu rơm đánh lừa rồi!",
+            "Rơm bay phấp phới luôn nè!"
+        ],
+        .missEncourage: [
+            "Suýt trúng rồi, cố lên nhé!",
+            "Hụt nhẹ một chút thôi, thử lại nào!",
+            "Gần trúng lắm rồi đó!",
+            "Canh thêm xíu nữa là vỡ ngay!"
+        ],
+        .victoryThreeStar: [
+            "Xuất sắc quá! Ba ngôi sao vàng rực rỡ!",
+            "Quá tài luôn! Xứng danh trạng nguyên đập niêu!",
+            "Siêu đỉnh hội làng! Ba sao vàng trọn vẹn!"
+        ],
+        .victoryGood: [
+            "Giỏi lắm! Hoàn thành hội đập niêu rồi!",
+            "Vui quá! Chơi thêm ván nữa săn ba sao nhé!",
+            "Khá lắm! Đập thêm ván nữa phá kỷ lục nào!"
+        ]
+    ]
 
     private init() {
         preloadAssets()
@@ -69,7 +135,19 @@ final class DNSoundManager {
         }
     }
 
-    /// Đọc lời khen cổ vũ vui tươi bằng giọng tiếng Việt (`vi-VN`).
+    /// Chọn ngẫu nhiên 1 câu thoại mới từ túi xáo trộn (không lặp lại câu vừa đọc) và có giãn nhịp tự nhiên.
+    func speakRandomCheer(_ category: CheerCategory, force: Bool = false) {
+        guard isEnabled && isVoiceEnabled else { return }
+        let now = Date()
+        if !force && now.timeIntervalSince(lastCheerTimestamp) < 2.2 {
+            return
+        }
+        guard let line = nextLine(for: category) else { return }
+        lastCheerTimestamp = now
+        speakCheer(line)
+    }
+
+    /// Đọc 1 câu thoại cụ thể (ví dụ tên người chiến thắng 2 người).
     func speakCheer(_ text: String) {
         guard isEnabled && isVoiceEnabled else { return }
         stopVoices()
@@ -79,9 +157,25 @@ final class DNSoundManager {
             utterance.voice = viVoice
         }
         utterance.rate = 0.50
-        utterance.pitchMultiplier = 1.08
+        utterance.pitchMultiplier = 1.07
         utterance.volume = 0.94
         speechSynthesizer.speak(utterance)
+    }
+
+    private func nextLine(for category: CheerCategory) -> String? {
+        guard let pool = Self.cheerPools[category], !pool.isEmpty else { return nil }
+        var bag = cheerBags[category] ?? []
+        if bag.isEmpty {
+            bag = pool.shuffled()
+            // Tránh phát lại đúng câu cuối của vòng trước
+            if let last = lastSpokenLine[category], bag.count > 1, bag.first == last {
+                bag.swapAt(0, bag.count - 1)
+            }
+        }
+        let chosen = bag.removeFirst()
+        cheerBags[category] = bag
+        lastSpokenLine[category] = chosen
+        return chosen
     }
 
     private func preloadAssets() {
@@ -121,7 +215,7 @@ final class DNHapticManager {
 
     func swingMiss() {
         guard isEnabled else { return }
-        lightImpact.impactOccurred(intensity: 0.5)
+        lightImpact.impactOccurred(intensity: 0.55)
     }
 
     func potSmash() {
@@ -136,7 +230,7 @@ final class DNHapticManager {
 
     func strawPoof() {
         guard isEnabled else { return }
-        mediumImpact.impactOccurred(intensity: 0.65)
+        mediumImpact.impactOccurred(intensity: 0.68)
     }
 
     func victory() {

@@ -310,19 +310,48 @@ struct DNGameView: View {
                         .stroke(Color(red: 0.84, green: 0.70, blue: 0.42), lineWidth: isCompactH ? 2 : 2.8)
 
                         DNPotView(kind: pot.kind, size: potSize, isTargeted: isAligned)
-                            .rotationEffect(.degrees(swayDeg))
+                            .rotationEffect(.degrees(swayDeg + vm.ropeJoltDegrees * (pot.slotIndex % 2 == 0 ? 1.0 : -1.0)))
                             .position(x: px, y: py)
                     }
                 }
 
-                // Hiệu ứng vỡ niêu & quà tuổi thơ bật bay lên
+                // Hiệu ứng vỡ niêu đất (lóe sáng va chạm + 14 mảnh sành rơi theo trọng lực + bụi gốm)
                 if let burst = vm.activeBurst {
                     let bx = CGFloat(burst.x) * w
                     let by = ropeY + baseDrop
-                    DNBurstParticlesView(burst: burst, scale: isCompactH ? 0.92 : 1.25)
+                    DNClayShatterFXView(burst: burst, scale: isCompactH ? 0.88 : 1.18)
                         .id(burst.id)
                         .position(x: bx, y: by)
-                        .zIndex(10)
+                        .zIndex(11)
+                }
+
+                // Hiệu ứng đập hụt niêu (xoáy gió & lời động viên)
+                if let miss = vm.activeMiss {
+                    let mx = CGFloat(miss.x) * w
+                    let my = ropeY + baseDrop
+                    DNMissWhooshFXView(scale: isCompactH ? 0.88 : 1.12)
+                        .id(miss.id)
+                        .position(x: mx, y: my)
+                        .zIndex(11)
+                }
+
+                // Hiệu ứng vệt sáng lưỡi liềm khi vung gậy tre
+                if let arc = vm.activeSwingArc {
+                    let ax = CGFloat(arc.x) * w
+                    let ay = ropeY + baseDrop + potSize * 0.25
+                    DNSwingArcFXView(scale: isCompactH ? 0.85 : 1.15)
+                        .id(arc.id)
+                        .position(x: ax, y: ay)
+                        .zIndex(9)
+                }
+
+                // Hiệu ứng phần thưởng mới bật mở rực rỡ (Hào quang xoay + Quà Mới! + Pháo giấy)
+                if let reveal = vm.activeGiftReveal {
+                    DNGiftRevealFXView(reveal: reveal, compact: isCompactH)
+                        .id(reveal.id)
+                        .position(x: w * 0.5, y: h * 0.44)
+                        .transition(.scale(scale: 0.7).combined(with: .opacity))
+                        .zIndex(14)
                 }
 
                 // Vòng sáng điểm ngắm & Cây gậy tre trượt qua lại bên dưới
@@ -339,6 +368,7 @@ struct DNGameView: View {
                 }
                 .zIndex(8)
             }
+            .offset(vm.stageShakeOffset)
             .frame(width: w, height: h)
             .contentShape(Rectangle())
             .onTapGesture {
