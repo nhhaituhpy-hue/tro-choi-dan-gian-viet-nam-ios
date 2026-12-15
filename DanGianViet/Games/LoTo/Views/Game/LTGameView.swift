@@ -160,14 +160,24 @@ struct LTGameView: View {
                         .overlay(Capsule().strokeBorder(FolkTheme.warmGold.opacity(0.55), lineWidth: 1))
                 )
 
-            // Dải chọn tờ giấy dò của tất cả người chơi (cuộn ngang mượt khi 5–8 người)
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 6) {
-                    ForEach(vm.state.players) { player in
-                        playerTabPill(player: player, isCompactH: isCompactH)
+            // Dải chọn tờ giấy dò của tất cả người chơi (tự cuộn đồng bộ khi người dùng vuốt ngang phiếu)
+            ScrollViewReader { tabProxy in
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 6) {
+                        ForEach(vm.state.players) { player in
+                            playerTabPill(player: player, isCompactH: isCompactH)
+                                .id(player.id)
+                        }
+                    }
+                    .padding(.horizontal, 2)
+                }
+                .onChange(of: vm.selectedPlayerId) { newId in
+                    LTSoundManager.shared.play(.uiTap, volume: 0.4)
+                    LTHapticManager.shared.tap()
+                    withAnimation(.easeInOut(duration: 0.22)) {
+                        tabProxy.scrollTo(newId, anchor: .center)
                     }
                 }
-                .padding(.horizontal, 2)
             }
             .frame(maxWidth: .infinity)
 
@@ -535,19 +545,25 @@ struct LTGameView: View {
     // MARK: - Right Ticket Stage Panel
 
     private func ticketStagePanel(isCompactH: Bool) -> some View {
-        let viewed = vm.viewedPlayer
-        let winnerRow = vm.state.winners.first(where: { $0.playerId == viewed.id })?.winningRowIndex
-
-        return ZStack(alignment: .bottom) {
-            LTTicketView(
-                player: viewed,
-                lastDrawnNumber: vm.state.currentNumber,
-                unmarkedCalledNumbers: vm.unmarkedCalledNumbersForViewedPlayer,
-                winningRowIndex: winnerRow,
-                isInteractiveManualMode: !vm.effectiveAutoMark && !viewed.isAI
-            ) { tappedNum in
-                vm.handleCellTap(number: tappedNum)
+        ZStack(alignment: .bottom) {
+            // Vuốt ngang mượt mà qua lại giữa tờ giấy dò của tất cả người chơi (đồng bộ 2 chiều với thanh tên phía trên)
+            TabView(selection: $vm.selectedPlayerId) {
+                ForEach(vm.state.players) { player in
+                    let winnerRow = vm.state.winners.first(where: { $0.playerId == player.id })?.winningRowIndex
+                    LTTicketView(
+                        player: player,
+                        lastDrawnNumber: vm.state.currentNumber,
+                        unmarkedCalledNumbers: vm.unmarkedCalledNumbers(for: player),
+                        winningRowIndex: winnerRow,
+                        isInteractiveManualMode: !vm.effectiveAutoMark && !player.isAI
+                    ) { tappedNum in
+                        vm.handleCellTap(number: tappedNum)
+                    }
+                    .padding(.horizontal, 2)
+                    .tag(player.id)
+                }
             }
+            .tabViewStyle(.page(indexDisplayMode: .never))
 
             if let banner = vm.statusBanner {
                 Text(banner)

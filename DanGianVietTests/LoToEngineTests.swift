@@ -136,8 +136,10 @@ final class LoToEngineTests: XCTestCase {
         for number in 1...90 {
             let call = LTRhymes.call(for: number)
             XCTAssertFalse(call.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, "Thiếu câu rao cho số \(number)")
+            XCTAssertFalse(call.contains("Con số"), "Câu rao không chứa cụm 'Con số'")
             let reading = LTRhymes.vietnameseReading(for: number)
             XCTAssertFalse(reading.isEmpty)
+            XCTAssertEqual(LTRhymes.spokenPhrase(for: number, includeRhyme: false), reading, "Đọc thẳng con số, bỏ 'Con số...'")
         }
         XCTAssertEqual(LTRhymes.vietnameseReading(for: 1), "một")
         XCTAssertEqual(LTRhymes.vietnameseReading(for: 15), "mười lăm")

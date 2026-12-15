@@ -51,20 +51,26 @@ final class LTViewModel: ObservableObject {
         !state.mode.isVsAI || settings.autoMarkEnabled
     }
 
+    /// Tập các số đã bốc mà một người chơi (trong chế độ dò tay) vẫn chưa bấm đánh dấu.
+    func unmarkedCalledNumbers(for player: LTPlayer) -> Set<Int> {
+        guard !effectiveAutoMark, !player.isAI else { return [] }
+        let onTicket = player.ticket.allNumbers
+        return state.drawnSet.intersection(onTicket).subtracting(player.markedNumbers)
+    }
+
     /// Tập các số đã bốc mà người chơi đang xem (trong chế độ dò tay) vẫn chưa bấm đánh dấu.
     var unmarkedCalledNumbersForViewedPlayer: Set<Int> {
-        guard !effectiveAutoMark, !viewedPlayer.isAI else { return [] }
-        let onTicket = viewedPlayer.ticket.allNumbers
-        return state.drawnSet.intersection(onTicket).subtracting(viewedPlayer.markedNumbers)
+        unmarkedCalledNumbers(for: viewedPlayer)
     }
 
     // MARK: - Player Selection
 
     func selectPlayer(_ id: Int) {
         guard state.players.contains(where: { $0.id == id }) else { return }
-        selectedPlayerId = id
-        LTSoundManager.shared.play(.uiTap, volume: 0.45)
-        LTHapticManager.shared.tap()
+        guard selectedPlayerId != id else { return }
+        withAnimation(.easeInOut(duration: 0.22)) {
+            selectedPlayerId = id
+        }
     }
 
     func toggleAutoMarkMode() {

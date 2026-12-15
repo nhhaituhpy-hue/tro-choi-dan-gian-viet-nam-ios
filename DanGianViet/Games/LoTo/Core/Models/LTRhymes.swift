@@ -3,16 +3,16 @@ import Foundation
 /// Kho 90 câu rao Lô Tô dân gian vui tươi, thuần Việt, thân thiện gia đình (từ số 1 đến số 90).
 enum LTRhymes {
     static let calls: [Int: String] = [
-        1: "Một cây làm chẳng nên non — Con số Một!",
-        2: "Hai bên sum họp đầu xuân — Con số Hai!",
-        3: "Ba cây chụm lại nên hòn núi cao — Con số Ba!",
-        4: "Bốn mùa xuân hạ thu đông — Con số Bốn!",
-        5: "Năm châu bốn biển sum vầy — Con số Năm!",
-        6: "Sáu câu vọng cổ ngọt ngào — Con số Sáu!",
-        7: "Bảy sắc cầu vồng rực rỡ — Con số Bảy!",
-        8: "Tám hướng an khang thịnh vượng — Con số Tám!",
-        9: "Chín rồng uốn lượn trời Nam — Con số Chín!",
-        10: "Mười phân vẹn mười tròn đầy — Con số Mười!",
+        1: "Một cây làm chẳng nên non — Một!",
+        2: "Hai bên sum họp đầu xuân — Hai!",
+        3: "Ba cây chụm lại nên hòn núi cao — Ba!",
+        4: "Bốn mùa xuân hạ thu đông — Bốn!",
+        5: "Năm châu bốn biển sum vầy — Năm!",
+        6: "Sáu câu vọng cổ ngọt ngào — Sáu!",
+        7: "Bảy sắc cầu vồng rực rỡ — Bảy!",
+        8: "Tám hướng an khang thịnh vượng — Tám!",
+        9: "Chín rồng uốn lượn trời Nam — Chín!",
+        10: "Mười phân vẹn mười tròn đầy — Mười!",
         11: "Đôi đũa song hành bên mâm cơm Tết — Mười Một!",
         12: "Mười hai bến nước trong lành — Mười Hai!",
         13: "Mười ba trăng sáng sân đình — Mười Ba!",
@@ -92,20 +92,20 @@ enum LTRhymes {
         87: "Tám bảy cánh cò bay lả — Tám Mươi Bảy!",
         88: "Song phát rộn ràng niềm vui — Tám Mươi Tám!",
         89: "Tám chín xuân về muôn nơi — Tám Mươi Chín!",
-        90: "Chín mươi tròn trĩnh cuối hàng — Con số Chín Mươi!"
+        90: "Chín mươi tròn trĩnh cuối hàng — Chín Mươi!"
     ]
 
     /// Trả về câu rao dân gian của số từ 1 đến 90.
     static func call(for number: Int) -> String {
-        calls[number] ?? "Con số \(number)!"
+        calls[number] ?? "\(number)!"
     }
 
-    /// Cách đọc rõ ràng, tự nhiên cho `AVSpeechSynthesizer` tiếng Việt (`vi-VN`).
+    /// Cách đọc rõ ràng, tự nhiên cho `AVSpeechSynthesizer` tiếng Việt (`vi-VN`), đọc thẳng con số.
     static func spokenPhrase(for number: Int, includeRhyme: Bool) -> String {
         if includeRhyme, let rhyme = calls[number] {
             return rhyme
         }
-        return "Con số \(vietnameseReading(for: number))"
+        return vietnameseReading(for: number)
     }
 
     /// Đọc chuẩn tiếng Việt các số 1...90 (ví dụ: 21 -> "hai mươi mốt", 25 -> "hai mươi lăm").
