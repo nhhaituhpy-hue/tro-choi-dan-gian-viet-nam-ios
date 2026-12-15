@@ -30,9 +30,10 @@ struct LTGameView: View {
                 VStack(spacing: isCompactH ? 6 : 10) {
                     topBar(isCompactH: isCompactH)
 
-                    HStack(alignment: .stretch, spacing: isCompactH ? 10 : 16) {
+                    HStack(alignment: .center, spacing: isCompactH ? 10 : 16) {
                         callerStagePanel(width: leftWidth, isCompactH: isCompactH)
                             .frame(width: leftWidth)
+                            .frame(maxHeight: .infinity)
 
                         ticketStagePanel(isCompactH: isCompactH)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
