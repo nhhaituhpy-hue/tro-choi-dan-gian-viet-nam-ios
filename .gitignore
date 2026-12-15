@@ -9,3 +9,6 @@ xcuserdata/
 *.dSYM
 *.dSYM.zip
 dist/
+.env.local
+.codemagic.local
+sideloadlydaemon.log
