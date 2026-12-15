@@ -1,12 +1,13 @@
 import SwiftUI
 
-/// Định danh 5 trò chơi trong tuyển tập Trò Chơi Dân Gian Việt Nam.
+/// Định danh 6 trò chơi trong tuyển tập Trò Chơi Dân Gian Việt Nam.
 enum FolkGameDestination: String, CaseIterable, Identifiable {
     case oAnQuan
     case bauCua
     case tienLen
     case coCaNgua
     case coTuong
+    case loTo
 
     var id: String { rawValue }
 }
@@ -22,7 +23,7 @@ private struct HubGameCardButtonStyle: ButtonStyle {
     }
 }
 
-/// Sảnh Sân Đình — Màn hình chọn 1 trong 5 trò chơi dân gian Việt Nam (Ô Ăn Quan, Bầu Cua, Tiến Lên Miền Nam, Cờ Cá Ngựa, Cờ Tướng).
+/// Sảnh Sân Đình — Màn hình chọn 1 trong 6 trò chơi dân gian Việt Nam (Ô Ăn Quan, Bầu Cua, Tiến Lên Miền Nam, Cờ Cá Ngựa, Cờ Tướng, Lô Tô).
 /// Mọi thẻ game được đo chính xác trong Safe Area, ảnh nền đặt trong `.background` có `.clipped()`
 /// để KHÔNG BAO GIỜ tràn khung hay chồng vùng chạm giữa các thẻ trên iPhone & iPad!
 struct HubHomeView: View {
@@ -132,7 +133,7 @@ struct HubHomeView: View {
                 ScrollViewReader { scrollProxy in
                     ZStack {
                         ScrollView(.horizontal, showsIndicators: false) {
-                            fiveGameCardsRow(cardWidth: cardWidth, cardHeight: cardHeight, cardSpacing: cardSpacing, compact: isCompactH)
+                            gameCardsRow(cardWidth: cardWidth, cardHeight: cardHeight, cardSpacing: cardSpacing, compact: isCompactH)
                                 .padding(.horizontal, hPad)
                                 .padding(.vertical, 10)
                         }
@@ -142,7 +143,7 @@ struct HubHomeView: View {
                         HStack {
                             Button {
                                 HubFluteBGMPlayer.shared.playUITap()
-                                let targetIdx = activeAnchorIndex > 1 ? 1 : 0
+                                let targetIdx = max(0, activeAnchorIndex - 2)
                                 activeAnchorIndex = targetIdx
                                 withAnimation(.spring(response: 0.36, dampingFraction: 0.82)) {
                                     scrollProxy.scrollTo(FolkGameDestination.allCases[targetIdx], anchor: .leading)
@@ -161,10 +162,10 @@ struct HubHomeView: View {
 
                             Button {
                                 HubFluteBGMPlayer.shared.playUITap()
-                                let targetIdx = activeAnchorIndex < 3 ? min(3, totalGames - 1) : (totalGames - 1)
-                                activeAnchorIndex = targetIdx
+                                let nextIdx = activeAnchorIndex == 0 ? min(3, totalGames - 1) : min(totalGames - 1, activeAnchorIndex + 2)
+                                activeAnchorIndex = nextIdx
                                 withAnimation(.spring(response: 0.36, dampingFraction: 0.82)) {
-                                    scrollProxy.scrollTo(FolkGameDestination.allCases[targetIdx], anchor: .trailing)
+                                    scrollProxy.scrollTo(FolkGameDestination.allCases[nextIdx], anchor: .trailing)
                                 }
                             } label: {
                                 Image(systemName: "chevron.right")
@@ -226,7 +227,7 @@ struct HubHomeView: View {
         .statusBarHidden(true)
     }
 
-    private func fiveGameCardsRow(
+    private func gameCardsRow(
         cardWidth: CGFloat,
         cardHeight: CGFloat,
         cardSpacing: CGFloat,
@@ -348,6 +349,23 @@ struct HubHomeView: View {
                 onSelectGame(.coTuong)
             }
             .id(FolkGameDestination.coTuong)
+
+            gameCard(
+                title: "Lô Tô",
+                subtitle: "Giấy dò 9×9 • Bốc số 1–90 • Hô KINH!",
+                tag: "2–8 Người • Gia Đình",
+                bgAsset: "lt_bg_menu",
+                width: cardWidth,
+                height: cardHeight,
+                compact: compact,
+                preview: {
+                    LTMiniTokensPreview(tokenSize: compact ? 25 : 33)
+                }
+            ) {
+                HubFluteBGMPlayer.shared.playUITap()
+                onSelectGame(.loTo)
+            }
+            .id(FolkGameDestination.loTo)
         }
     }
 
@@ -461,9 +479,9 @@ private struct HubAboutSheetView: View {
             Form {
                 Section("Tuyển Tập Trò Chơi Dân Gian Việt Nam") {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("Dân Gian Việt — 5 Trò Chơi Trong 1")
+                        Text("Dân Gian Việt — 6 Trò Chơi Trong 1")
                             .font(.headline)
-                        Text("Gìn giữ nét đẹp sân đình xưa với Ô Ăn Quan, Bầu Cua, Tiến Lên Miền Nam, Cờ Cá Ngựa và Cờ Tướng trong một không gian chiếu cói, gạch đỏ, gỗ sơn mài và tiếng sáo trúc êm dịu.")
+                        Text("Gìn giữ nét đẹp sân đình xưa với Ô Ăn Quan, Bầu Cua, Tiến Lên Miền Nam, Cờ Cá Ngựa, Cờ Tướng và Lô Tô trong một không gian chiếu cói, gạch đỏ, gỗ sơn mài và tiếng sáo trúc êm dịu.")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }
