@@ -1,12 +1,19 @@
 #!/usr/bin/env python3
 """
-Smart iOS build orchestrator for DanGianViet:
-- Tracks monthly Codemagic macOS build minutes via Codemagic REST API (current UTC month).
-- Uses Codemagic (`mac_mini_m2`, ~1.5-2 min) while under the free-tier safety cap (default: 480/500 min).
-- Automatically falls back to GitHub Actions (`gh workflow run` + `gh run watch` + `gh run download`)
-  when monthly Codemagic usage reaches the cap OR Codemagic rejects due to quota/limit/billing!
+Smart multi-account iOS build orchestrator for DanGianViet:
+- Supports multiple Codemagic API keys (e.g. account 1 + account 2 = 1,000 free min/month!).
+- Tracks monthly Codemagic macOS build minutes per account via Codemagic REST API (current UTC month).
+- Automatically selects the first account under the free-tier safety cap (default: 480/500 min/account),
+  auto-registers the public GitHub repo on new accounts if needed, and fails over across accounts on quota errors.
+- When ALL Codemagic accounts reach the cap (or return quota/limit errors), automatically falls back to
+  GitHub Actions (`gh workflow run` + `gh run watch` + `gh run download`)!
 
-Reads API key from CODEMAGIC_API_KEY env var or git-ignored `.codemagic.local`.
+Configure 1 or more keys in git-ignored `.codemagic.local` (or env vars):
+  CODEMAGIC_API_KEY=<account_1_key>
+  CODEMAGIC_API_KEY_2=<account_2_key>
+  # Or named keys:
+  # CODEMAGIC_API_KEY_VO=<account_2_key>
+
 Usage:
   python scripts/codemagic.py check
   python scripts/codemagic.py usage
@@ -26,30 +33,60 @@ import urllib.request
 
 API_BASE = "https://api.codemagic.io"
 REPO_HINT = "tro-choi-dan-gian-viet-nam-ios"
+REPO_URL = "https://github.com/nhhaituhpy-hue/tro-choi-dan-gian-viet-nam-ios.git"
 GH_WORKFLOW_FILE = "build-ios.yml"
 DEFAULT_FREE_LIMIT_MINUTES = 500
-DEFAULT_SAFE_CAP_MINUTES = 480  # Keep 20-min safety buffer inside 500 free min/month
+DEFAULT_SAFE_CAP_MINUTES = 480  # Keep 20-min safety buffer inside 500 free min/month per account
 
 
 def repo_root() -> str:
     return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
-def load_api_key() -> str:
-    key = os.environ.get("CODEMAGIC_API_KEY", "").strip()
-    if key:
-        return key
+def load_accounts():
+    """
+    Returns ordered list of `(label, api_key)` tuples from env vars and `.codemagic.local`.
+    Deduplicates identical keys while preserving priority order.
+    """
+    entries = []
+    seen_keys = set()
+
+    def add_entry(label: str, key: str):
+        k = key.strip().strip('"').strip("'")
+        if k and k not in seen_keys:
+            seen_keys.add(k)
+            entries.append((label, k))
+
+    # 1. Read from `.codemagic.local` in file order (keeps exact user priority!)
     local_file = os.path.join(repo_root(), ".codemagic.local")
     if os.path.isfile(local_file):
+        unnamed_idx = 1
         with open(local_file, "r", encoding="utf-8") as f:
-            for line in f:
-                line = line.strip()
+            for raw_line in f:
+                line = raw_line.strip()
                 if not line or line.startswith("#"):
                     continue
-                if line.startswith("CODEMAGIC_API_KEY="):
-                    return line.split("=", 1)[1].strip().strip('"').strip("'")
-                return line
-    return ""
+                if "=" in line:
+                    name, val = line.split("=", 1)
+                    name = name.strip()
+                    if name.upper().startswith("CODEMAGIC_API_KEY"):
+                        suffix = name[len("CODEMAGIC_API_KEY"):].lstrip("_")
+                        label = f"Account #{suffix or '1'}"
+                        add_entry(label, val)
+                else:
+                    add_entry(f"Account #{unnamed_idx}", line)
+                    unnamed_idx += 1
+
+    # 2. Also pick up any CODEMAGIC_API_KEY* env vars not already present
+    env_keys = sorted(
+        k for k in os.environ.keys() if k.upper().startswith("CODEMAGIC_API_KEY")
+    )
+    for k in env_keys:
+        suffix = k[len("CODEMAGIC_API_KEY"):].lstrip("_")
+        label = f"Env #{suffix or '1'}"
+        add_entry(label, os.environ.get(k, ""))
+
+    return entries
 
 
 def api_request(method: str, path: str, api_key: str, body=None, allow_http_error: bool = False):
@@ -75,19 +112,47 @@ def api_request(method: str, path: str, api_key: str, body=None, allow_http_erro
 
 
 def find_app(api_key: str, explicit_app_id: str = None):
-    _, data = api_request("GET", "/apps", api_key)
+    code, data = api_request("GET", "/apps", api_key, allow_http_error=True)
+    if code != 200:
+        return None, [], code, data
     apps = data.get("applications", data if isinstance(data, list) else [])
     if explicit_app_id:
         for app in apps:
             if app.get("_id") == explicit_app_id:
-                return app, apps
-        return None, apps
+                return app, apps, 200, data
+        return None, apps, 200, data
     for app in apps:
         name = str(app.get("appName", "")).lower()
         repo = str(app.get("repository", {}).get("htmlUrl", "")).lower()
         if REPO_HINT in name or REPO_HINT in repo or "dangianviet" in name:
-            return app, apps
-    return None, apps
+            return app, apps, 200, data
+    return None, apps, 200, data
+
+
+def ensure_app_registered(label: str, api_key: str, explicit_app_id: str = None):
+    app, _, code, err = find_app(api_key, explicit_app_id)
+    if code != 200:
+        return None, code, err
+    if app:
+        return app, 200, {}
+    if explicit_app_id:
+        return None, 404, {"error": f"appId {explicit_app_id} not found"}
+
+    print(f"[{label}] Repo '{REPO_HINT}' not added yet -> auto-registering via POST /apps ...")
+    p_code, p_res = api_request(
+        "POST",
+        "/apps",
+        api_key,
+        body={"repositoryUrl": REPO_URL, "projectType": "ios-app"},
+        allow_http_error=True,
+    )
+    if p_code != 200:
+        return None, p_code, p_res
+    created = p_res.get("application")
+    if created and created.get("_id"):
+        print(f"[{label}] Registered appId={created['_id']}")
+        return created, 200, {}
+    return None, p_code, p_res
 
 
 def parse_iso_utc(ts: str):
@@ -118,7 +183,6 @@ def compute_monthly_minutes(api_key: str):
             continue
         finished = parse_iso_utc(b.get("finishedAt")) or now
         secs = max(0.0, (finished - started).total_seconds())
-        # Codemagic bills per started minute (ceil to whole minute for conservative tracking)
         mins = math.ceil(secs / 60.0) if secs > 0 else 0
         total_minutes += mins
         count_this_month += 1
@@ -174,96 +238,100 @@ def run_github_actions_fallback(branch: str):
     print(f"Done (via GitHub Actions)! Saved {out_ipa} ({size_mb:.2f} MB)")
 
 
-def cmd_check(api_key: str, max_minutes: int):
-    if not api_key:
-        print("ERROR: Missing CODEMAGIC_API_KEY (set env var or save in .codemagic.local).", file=sys.stderr)
+def cmd_check(accounts, max_minutes: int, auto_register: bool = False):
+    if not accounts:
+        print("ERROR: No CODEMAGIC_API_KEY configured (set env var or add to .codemagic.local).", file=sys.stderr)
         sys.exit(2)
-    app, apps = find_app(api_key)
-    print(f"Connected to Codemagic! Found {len(apps)} app(s):")
-    for a in apps:
-        repo_url = a.get("repository", {}).get("htmlUrl", "")
-        print(f"  - id={a.get('_id')} | name={a.get('appName')} | repo={repo_url}")
-    if app:
-        print(f"\nMatched DanGianViet appId: {app.get('_id')}")
-    else:
-        print(f"\nRepo '{REPO_HINT}' is NOT added to Codemagic yet. Add it on codemagic.io/apps first.")
-    cmd_usage(api_key, max_minutes)
 
+    print(f"Found {len(accounts)} Codemagic account(s) configured:\n")
+    total_used = 0.0
+    total_cap = max_minutes * len(accounts)
+    total_free = DEFAULT_FREE_LIMIT_MINUTES * len(accounts)
 
-def cmd_usage(api_key: str, max_minutes: int):
-    if not api_key:
-        print("No CODEMAGIC_API_KEY configured.")
-        return
-    used, count = compute_monthly_minutes(api_key)
-    if used is None:
-        print("Could not query Codemagic monthly build history.")
-        return
-    remaining_free = max(0.0, DEFAULT_FREE_LIMIT_MINUTES - used)
-    remaining_cap = max(0.0, max_minutes - used)
+    for label, api_key in accounts:
+        app, apps, code, err = find_app(api_key)
+        if code != 200:
+            print(f"  [{label}] AUTH FAILED (HTTP {code}): {err}")
+            continue
+        if not app and auto_register:
+            app, _, _ = ensure_app_registered(label, api_key)
+        used, count = compute_monthly_minutes(api_key)
+        used_val = used if used is not None else 0.0
+        total_used += used_val
+        app_str = f"appId={app.get('_id')}" if app else "repo not added yet (will auto-add on build)"
+        status_str = "READY" if used_val < max_minutes else "CAP REACHED (skip -> next)"
+        print(f"  [{label}] {status_str} | {used_val:.0f}/{DEFAULT_FREE_LIMIT_MINUTES} min ({count} builds) | {len(apps)} app(s) | {app_str}")
+
+    remaining_cap = max(0.0, total_cap - total_used)
     print(
-        f"Codemagic monthly usage (UTC): {used:.0f} / {DEFAULT_FREE_LIMIT_MINUTES} free min "
-        f"({count} builds) | Safe cap: {max_minutes} min (remaining before GH fallback: {remaining_cap:.0f} min, "
-        f"total free left: {remaining_free:.0f} min)"
+        f"\nCombined Codemagic pool: {total_used:.0f} / {total_free} free min "
+        f"(safe cap: {total_cap} min, remaining before GitHub Actions fallback: {remaining_cap:.0f} min)"
     )
 
 
-def cmd_build(api_key: str, workflow: str, branch: str, max_minutes: int, app_id: str = None, no_fallback: bool = False):
-    if not api_key:
+def cmd_build(accounts, workflow: str, branch: str, max_minutes: int, app_id: str = None, no_fallback: bool = False):
+    if not accounts:
         if no_fallback:
-            print("ERROR: Missing CODEMAGIC_API_KEY.", file=sys.stderr)
+            print("ERROR: No CODEMAGIC_API_KEY configured.", file=sys.stderr)
             sys.exit(2)
-        print("No CODEMAGIC_API_KEY found -> falling back to GitHub Actions.")
+        print("No Codemagic accounts configured -> falling back to GitHub Actions.")
         run_github_actions_fallback(branch)
         return
 
-    used, count = compute_monthly_minutes(api_key)
-    if used is not None:
-        print(f"Codemagic usage this month: {used:.0f} / {DEFAULT_FREE_LIMIT_MINUTES} min ({count} builds), safe cap = {max_minutes} min")
-        if used >= max_minutes:
-            msg = f"Codemagic monthly cap reached ({used:.0f} >= {max_minutes} min)."
-            if no_fallback:
-                print(f"STOP: {msg} (--no-fallback set)", file=sys.stderr)
-                sys.exit(3)
-            print(f"{msg} Switching automatically to GitHub Actions to keep Codemagic 100% free!")
-            run_github_actions_fallback(branch)
-            return
+    chosen = None
+    build_id = None
+    target_app_id = None
 
-    app, _ = find_app(api_key, app_id)
-    if not app:
-        if no_fallback:
-            print(f"ERROR: Could not find app for '{REPO_HINT}' on Codemagic.", file=sys.stderr)
-            sys.exit(1)
-        print(f"App '{REPO_HINT}' not found on Codemagic -> falling back to GitHub Actions.")
-        run_github_actions_fallback(branch)
-        return
+    for label, api_key in accounts:
+        used, count = compute_monthly_minutes(api_key)
+        if used is not None:
+            print(f"[{label}] Monthly usage: {used:.0f} / {DEFAULT_FREE_LIMIT_MINUTES} min ({count} builds), cap = {max_minutes} min")
+            if used >= max_minutes:
+                print(f"[{label}] Cap reached ({used:.0f} >= {max_minutes} min) -> trying next account...")
+                continue
 
-    target_app_id = app["_id"]
-    print(f"Triggering Codemagic build: appId={target_app_id}, workflow={workflow}, branch={branch}")
-    http_code, res = api_request(
-        "POST",
-        "/builds",
-        api_key,
-        body={"appId": target_app_id, "workflowId": workflow, "branch": branch},
-        allow_http_error=True,
-    )
+        app, a_code, a_err = ensure_app_registered(label, api_key, app_id)
+        if not app:
+            print(f"[{label}] Could not access/register app (HTTP {a_code}: {a_err}) -> trying next account...")
+            continue
 
-    if http_code != 200:
+        candidate_app_id = app["_id"]
+        print(f"[{label}] Triggering Codemagic build: appId={candidate_app_id}, workflow={workflow}, branch={branch}")
+        http_code, res = api_request(
+            "POST",
+            "/builds",
+            api_key,
+            body={"appId": candidate_app_id, "workflowId": workflow, "branch": branch},
+            allow_http_error=True,
+        )
+
+        if http_code == 200 and res.get("buildId"):
+            chosen = (label, api_key)
+            build_id = res["buildId"]
+            target_app_id = candidate_app_id
+            break
+
         err_text = str(res.get("error", res)).lower()
-        quota_hit = http_code in (402, 403, 429) or any(
+        quota_or_auth = http_code in (401, 402, 403, 429) or any(
             k in err_text for k in ("minute", "quota", "limit", "billing", "credit", "payment")
         )
-        if quota_hit and not no_fallback:
-            print(f"Codemagic returned HTTP {http_code} (quota/limit) -> switching to GitHub Actions!")
-            run_github_actions_fallback(branch)
-            return
-        print(f"Codemagic trigger failed (HTTP {http_code}): {res}", file=sys.stderr)
+        if quota_or_auth:
+            print(f"[{label}] Returned HTTP {http_code} (quota/auth) -> trying next account...")
+            continue
+
+        print(f"[{label}] Trigger failed (HTTP {http_code}): {res}", file=sys.stderr)
         sys.exit(1)
 
-    build_id = res.get("buildId")
-    if not build_id:
-        print(f"Unexpected response: {res}", file=sys.stderr)
-        sys.exit(1)
-    print(f"Build started on Codemagic! buildId={build_id}")
+    if not chosen:
+        if no_fallback:
+            print("STOP: All Codemagic accounts reached cap or failed (--no-fallback set).", file=sys.stderr)
+            sys.exit(3)
+        print("All Codemagic accounts unavailable or at free cap -> switching automatically to GitHub Actions!")
+        run_github_actions_fallback(branch)
+        return
+
+    label, api_key = chosen
+    print(f"[{label}] Build started on Codemagic! buildId={build_id}")
     print(f"Dashboard: https://codemagic.io/app/{target_app_id}/build/{build_id}")
 
     last_status = None
@@ -272,14 +340,14 @@ def cmd_build(api_key: str, workflow: str, branch: str, max_minutes: int, app_id
         build = info.get("build", info)
         status = build.get("status", "unknown")
         if status != last_status:
-            print(f"Status: {status}", flush=True)
+            print(f"[{label}] Status: {status}", flush=True)
             last_status = status
         if status in ("finished", "failed", "canceled", "timeout"):
             break
         time.sleep(8)
 
     if status != "finished":
-        print(f"Codemagic build ended with status: {status}", file=sys.stderr)
+        print(f"[{label}] Codemagic build ended with status: {status}", file=sys.stderr)
         for step in build.get("buildActions", []):
             if step.get("status") == "failed":
                 print(f"Failed step: {step.get('name')} | logUrl={step.get('logUrl')}", file=sys.stderr)
@@ -292,23 +360,24 @@ def cmd_build(api_key: str, workflow: str, branch: str, max_minutes: int, app_id
         sys.exit(1)
 
     out_path = os.path.join(repo_root(), "dist", "DanGianViet-unsigned.ipa")
-    print(f"Downloading {ipa.get('name')} -> {out_path} ...")
+    print(f"[{label}] Downloading {ipa.get('name')} -> {out_path} ...")
     download_artifact(ipa["url"], api_key, out_path)
     size_mb = os.path.getsize(out_path) / (1024 * 1024)
-    print(f"Done (via Codemagic)! Saved {out_path} ({size_mb:.2f} MB)")
+    print(f"Done (via Codemagic {label})! Saved {out_path} ({size_mb:.2f} MB)")
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Codemagic + GitHub Actions auto-fallback iOS build helper")
+    parser = argparse.ArgumentParser(description="Multi-account Codemagic + GitHub Actions auto-fallback iOS build helper")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
-    c = sub.add_parser("check", help="Verify API key, list Codemagic apps, and show monthly minutes")
+    c = sub.add_parser("check", help="Verify all API keys, apps, and monthly minutes per account")
     c.add_argument("--max-minutes", type=int, default=DEFAULT_SAFE_CAP_MINUTES)
+    c.add_argument("--register", action="store_true", help="Auto-register repo on any account missing it")
 
-    u = sub.add_parser("usage", help="Check Codemagic monthly build minutes used so far")
+    u = sub.add_parser("usage", help="Alias for check: show monthly build minutes across all accounts")
     u.add_argument("--max-minutes", type=int, default=DEFAULT_SAFE_CAP_MINUTES)
 
-    b = sub.add_parser("build", help="Build via Codemagic if under free cap, else auto-fallback to GitHub Actions")
+    b = sub.add_parser("build", help="Build via first Codemagic account under cap, else auto-fallback to GitHub Actions")
     b.add_argument("--workflow", default="ios-fast-ipa", choices=["ios-fast-ipa", "ios-test-and-ipa"])
     b.add_argument("--branch", default="main")
     b.add_argument("--app-id", default=None)
@@ -316,13 +385,13 @@ def main():
     b.add_argument("--no-fallback", action="store_true", help="Do not fallback to GitHub Actions")
 
     args = parser.parse_args()
-    api_key = load_api_key()
+    accounts = load_accounts()
     if args.cmd == "check":
-        cmd_check(api_key, args.max_minutes)
+        cmd_check(accounts, args.max_minutes, auto_register=args.register)
     elif args.cmd == "usage":
-        cmd_usage(api_key, args.max_minutes)
+        cmd_check(accounts, args.max_minutes, auto_register=False)
     elif args.cmd == "build":
-        cmd_build(api_key, args.workflow, args.branch, args.max_minutes, args.app_id, args.no_fallback)
+        cmd_build(accounts, args.workflow, args.branch, args.max_minutes, args.app_id, args.no_fallback)
 
 
 if __name__ == "__main__":

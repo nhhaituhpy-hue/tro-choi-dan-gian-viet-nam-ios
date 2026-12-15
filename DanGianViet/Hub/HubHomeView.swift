@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Định danh 6 trò chơi trong tuyển tập Trò Chơi Dân Gian Việt Nam.
+/// Định danh 7 trò chơi trong tuyển tập Trò Chơi Dân Gian Việt Nam.
 enum FolkGameDestination: String, CaseIterable, Identifiable {
     case oAnQuan
     case bauCua
@@ -8,6 +8,7 @@ enum FolkGameDestination: String, CaseIterable, Identifiable {
     case coCaNgua
     case coTuong
     case loTo
+    case dapNieu
 
     var id: String { rawValue }
 }
@@ -23,7 +24,7 @@ private struct HubGameCardButtonStyle: ButtonStyle {
     }
 }
 
-/// Sảnh Sân Đình — Màn hình chọn 1 trong 6 trò chơi dân gian Việt Nam (Ô Ăn Quan, Bầu Cua, Tiến Lên Miền Nam, Cờ Cá Ngựa, Cờ Tướng, Lô Tô).
+/// Sảnh Sân Đình — Màn hình chọn 1 trong 7 trò chơi dân gian Việt Nam (Ô Ăn Quan, Bầu Cua, Tiến Lên Miền Nam, Cờ Cá Ngựa, Cờ Tướng, Lô Tô, Đập Niêu Đất).
 /// Mọi thẻ game được đo chính xác trong Safe Area, ảnh nền đặt trong `.background` có `.clipped()`
 /// để KHÔNG BAO GIỜ tràn khung hay chồng vùng chạm giữa các thẻ trên iPhone & iPad!
 struct HubHomeView: View {
@@ -366,6 +367,23 @@ struct HubHomeView: View {
                 onSelectGame(.loTo)
             }
             .id(FolkGameDestination.loTo)
+
+            gameCard(
+                title: "Đập Niêu Đất",
+                subtitle: "Vung gậy tre • Săn Niêu Vàng • Quà tuổi thơ",
+                tag: "Cho Bé & Gia Đình",
+                bgAsset: "dn_bg_menu",
+                width: cardWidth,
+                height: cardHeight,
+                compact: compact,
+                preview: {
+                    DNMiniPotPreview(potSize: compact ? 25 : 33)
+                }
+            ) {
+                HubFluteBGMPlayer.shared.playUITap()
+                onSelectGame(.dapNieu)
+            }
+            .id(FolkGameDestination.dapNieu)
         }
     }
 
@@ -479,9 +497,9 @@ private struct HubAboutSheetView: View {
             Form {
                 Section("Tuyển Tập Trò Chơi Dân Gian Việt Nam") {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("Dân Gian Việt — 6 Trò Chơi Trong 1")
+                        Text("Dân Gian Việt — 7 Trò Chơi Trong 1")
                             .font(.headline)
-                        Text("Gìn giữ nét đẹp sân đình xưa với Ô Ăn Quan, Bầu Cua, Tiến Lên Miền Nam, Cờ Cá Ngựa, Cờ Tướng và Lô Tô trong một không gian chiếu cói, gạch đỏ, gỗ sơn mài và tiếng sáo trúc êm dịu.")
+                        Text("Gìn giữ nét đẹp sân đình xưa với Ô Ăn Quan, Bầu Cua, Tiến Lên Miền Nam, Cờ Cá Ngựa, Cờ Tướng, Lô Tô và Đập Niêu Đất trong một không gian chiếu cói, gạch đỏ, gỗ sơn mài và tiếng sáo trúc êm dịu.")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }

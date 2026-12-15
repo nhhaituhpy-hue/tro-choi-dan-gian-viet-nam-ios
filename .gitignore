@@ -12,3 +12,5 @@ dist/
 .env.local
 .codemagic.local
 sideloadlydaemon.log
+__pycache__/
+*.pyc

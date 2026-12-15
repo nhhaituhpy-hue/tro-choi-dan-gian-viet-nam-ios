@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Bộ điều hướng trung tâm của ứng dụng Trò Chơi Dân Gian Việt Nam (Ô Ăn Quan + Bầu Cua + Tiến Lên Miền Nam + Cờ Cá Ngựa + Cờ Tướng + Lô Tô),
-/// quản lý chuyển đổi mượt giữa 6 trò chơi và điều phối âm thanh nền không bao giờ chồng nhạc.
+/// Bộ điều hướng trung tâm của ứng dụng Trò Chơi Dân Gian Việt Nam (Ô Ăn Quan + Bầu Cua + Tiến Lên Miền Nam + Cờ Cá Ngựa + Cờ Tướng + Lô Tô + Đập Niêu Đất),
+/// quản lý chuyển đổi mượt giữa 7 trò chơi và điều phối âm thanh nền không bao giờ chồng nhạc.
 struct HubRootView: View {
     @State private var activeGame: FolkGameDestination? = nil
     @Environment(\.scenePhase) private var scenePhase
@@ -64,6 +64,14 @@ struct HubRootView: View {
                     }
                 }
                 .transition(.opacity)
+
+            case .dapNieu:
+                DapNieuContainerView {
+                    withAnimation(.easeInOut(duration: 0.28)) {
+                        activeGame = nil
+                    }
+                }
+                .transition(.opacity)
             }
         }
         .preferredColorScheme(.dark)
@@ -80,7 +88,7 @@ struct HubRootView: View {
 
     private func syncAudioForActiveGame(_ game: FolkGameDestination?, isSceneActive: Bool) {
         let isOAQ = (game == .oAnQuan)
-        // Ô Ăn Quan dùng nhạc nền làng quê riêng (`bgm_village.wav`), Sảnh + Bầu Cua + Tiến Lên + Cờ Cá Ngựa + Cờ Tướng + Lô Tô dùng chung 4 bản Sáo Trúc!
+        // Ô Ăn Quan dùng nhạc nền làng quê riêng (`bgm_village.wav`), Sảnh + Bầu Cua + Tiến Lên + Cờ Cá Ngựa + Cờ Tướng + Lô Tô + Đập Niêu Đất dùng chung 4 bản Sáo Trúc!
         HubFluteBGMPlayer.shared.setSuspendedForOAnQuan(isOAQ)
         HubFluteBGMPlayer.shared.setSceneActive(isSceneActive)
         OAQSoundManager.shared.handleAppSceneActive(isSceneActive && isOAQ)
@@ -89,6 +97,7 @@ struct HubRootView: View {
         CNSoundManager.shared.handleAppSceneActive(isSceneActive && game == .coCaNgua)
         CTSoundManager.shared.handleAppSceneActive(isSceneActive && game == .coTuong)
         LTSoundManager.shared.handleAppSceneActive(isSceneActive && game == .loTo)
+        DNSoundManager.shared.handleAppSceneActive(isSceneActive && game == .dapNieu)
     }
 }
 
@@ -248,6 +257,34 @@ private struct LoToContainerView: View {
                 .transition(.opacity)
             } else {
                 LTMainMenuView(
+                    settings: settings,
+                    onStartGame: { chosen in
+                        withAnimation(.easeInOut(duration: 0.26)) { activeMode = chosen }
+                    },
+                    onReturnToHub: onReturnToHub
+                )
+                .transition(.opacity)
+            }
+        }
+    }
+}
+
+private struct DapNieuContainerView: View {
+    @StateObject private var settings = DNSettingsStore()
+    @State private var activeMode: DNGameMode? = nil
+    let onReturnToHub: () -> Void
+
+    var body: some View {
+        ZStack {
+            if let mode = activeMode {
+                DNGameView(mode: mode, settings: settings) {
+                    DNSoundManager.shared.stopVoices()
+                    withAnimation(.easeInOut(duration: 0.26)) { activeMode = nil }
+                }
+                .id(mode)
+                .transition(.opacity)
+            } else {
+                DNMainMenuView(
                     settings: settings,
                     onStartGame: { chosen in
                         withAnimation(.easeInOut(duration: 0.26)) { activeMode = chosen }
