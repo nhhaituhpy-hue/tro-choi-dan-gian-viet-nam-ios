@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Luật chơi Đập Niêu Đất Hội Làng trình bày ngắn gọn, sinh động, dễ hiểu cho bé lớp 2.
+/// Luật chơi Đập Niêu Đất Hội Làng (niêu bí ẩn đồng nhất + 2 hình thức: 3 Mạng & 1 Phút).
 struct DNRulesGuideView: View {
     @Environment(\.dismiss) private var dismiss
 
@@ -9,32 +9,32 @@ struct DNRulesGuideView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     card(
-                        icon: "hand.tap.fill",
-                        title: "1. Cách Đập Niêu Đất Siêu Dễ",
+                        icon: "questionmark.circle.fill",
+                        title: "1. Niêu Đất Bí Ẩn Hồi Hộp",
                         items: [
-                            "Những chiếc niêu đất treo đung đưa trên dây tre giữa sân đình hội làng.",
-                            "Cây gậy tre có nơ đỏ sẽ tự di chuyển qua lại phía dưới dây treo niêu.",
-                            "Khi thấy cây gậy tre lướt tới đúng chiếc niêu muốn đập, bé chỉ cần CHẠM MÀN HÌNH (hoặc bấm nút ĐẬP NIÊU!) để vung gậy!"
+                            "Tất cả các niêu đất treo trên dây đều chung một màu đất nung và kiểu dáng giống hệt nhau — không có số hay ký hiệu bên ngoài!",
+                            "Chỉ khi cây gậy tre vung trúng kêu 'BỐP!' làm niêu vỡ vụn rơi xuống đất loảng xoảng, bạn mới biết bên trong là Quà Tuổi Thơ (+10 điểm), Kho Báu Vàng bí mật (+25 điểm) hay Niêu Rơm vui nhộn (0 điểm, không mất mạng)."
                         ]
                     )
 
                     card(
-                        icon: "sparkles",
-                        title: "2. Các Loại Niêu & Điểm Thưởng",
+                        icon: "heart.fill",
+                        title: "2. Chế Độ Theo Mạng (3 Mạng)",
                         items: [
-                            "Niêu Đất Đỏ: +10 điểm kèm 1 món quà tuổi thơ (Bánh Chưng, Đèn Ông Sao, Tò He, Diều Giấy, Chóng Chóng...).",
-                            "Niêu Sơn Vàng (Kho Báu): +25 điểm và quà đặc biệt (Đèn Lồng Đỏ, Đầu Lân Xuân)!",
-                            "Đập trúng chính giữa niêu được thưởng thêm +5 điểm ĐẬP CHUẨN; đập trúng liên tiếp 2–3 phát được thưởng thêm Combo!",
-                            "Niêu Rơm (ở cấp Hội Xuân & Trạng Nguyên): chỉ văng rơm vui nhộn (0 điểm, không bị trừ điểm)."
+                            "Mỗi người chơi có 3 mạng (3 trái tim ❤️❤️❤️), tương ứng 3 lần được phép đánh hụt.",
+                            "Mỗi lần vung gậy hụt niêu sẽ mất 1 mạng.",
+                            "Đặc biệt: Đập trúng liên tiếp 10 niêu sẽ TỰ ĐỘNG HỒI LẠI 1 MẠNG (nếu đang đầy 3 mạng thì thưởng nóng +20 điểm)!",
+                            "Hết cả 3 mạng sẽ tổng kết điểm số và lưu kỷ lục."
                         ]
                     )
 
                     card(
-                        icon: "person.2.fill",
-                        title: "3. Chơi 1 Mình Hoặc Thi Cùng Ba/Mẹ",
+                        icon: "timer",
+                        title: "3. Chế Độ Theo Thời Gian (1 Phút)",
                         items: [
-                            "Chế độ 1 Người: chọn Bé Tập Chơi (chậm rãi, dễ trúng), Hội Xuân hoặc Trạng Nguyên để săn 3 Ngôi Sao Vàng và phá kỷ lục điểm cao!",
-                            "Chế độ 2 Người (Bé & Ba/Mẹ): luân phiên mỗi người 6 lượt đập trên cùng chiếc iPad, ai nhiều điểm hơn sẽ nhận vương miện Quán Quân Hội Làng!"
+                            "Đập niêu liên tục trong 60 giây — đánh hụt thoải mái, KHÔNG mất mạng!",
+                            "Vỡ hết đợt niêu cũ là đợt niêu mới lập tức lên dây để bạn ghi điểm nhanh nhất có thể.",
+                            "Hết 60 giây sẽ tổng kết điểm (trong chế độ 2 người, từng người chơi trọn 60 giây rồi so điểm tìm Quán Quân!)."
                         ]
                     )
                 }

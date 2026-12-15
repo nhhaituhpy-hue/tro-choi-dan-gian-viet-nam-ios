@@ -1,38 +1,29 @@
 import SwiftUI
 
-/// Chiếc niêu đất dân gian vẽ vector 3D sinh động (Niêu Đất Đỏ, Niêu Vàng Kho Báu, Niêu Rơm Vui Nhộn).
+/// Chiếc niêu đất nung đỏ truyền thống Việt Nam — TẤT CẢ các niêu treo đều đồng nhất màu sắc & kiểu dáng,
+/// không có ký hiệu hay số bên ngoài để tạo sự bất ngờ hồi hộp mỗi khi đập vỡ!
 struct DNPotView: View {
-    let kind: DNPotKind
     let size: CGFloat
-    var isTargeted: Bool = false
 
     var body: some View {
         ZStack {
-            // Hào quang nhẹ khi gậy tre lướt đúng vùng trúng niêu (giúp bé lớp 2 dễ canh nhịp!)
-            if isTargeted && kind.isRewardPot {
-                Circle()
-                    .fill(
-                        RadialGradient(
-                            colors: [
-                                (kind == .gold ? FolkTheme.brightGold : Color.yellow).opacity(0.55),
-                                Color.clear
-                            ],
-                            center: .center,
-                            startRadius: size * 0.12,
-                            endRadius: size * 0.72
-                        )
-                    )
-                    .frame(width: size * 1.38, height: size * 1.38)
-            }
-
             VStack(spacing: -size * 0.08) {
-                // Miệng & cổ niêu đất có dây thừng buộc quanh cổ
+                // Miệng & cổ niêu đất có dây thừng gai buộc quanh cổ
                 ZStack {
                     Capsule()
-                        .fill(rimGradient)
+                        .fill(
+                            LinearGradient(
+                                colors: [
+                                    Color(red: 0.80, green: 0.37, blue: 0.17),
+                                    Color(red: 0.50, green: 0.19, blue: 0.08)
+                                ],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                        )
                         .frame(width: size * 0.56, height: size * 0.16)
                         .overlay(
-                            Capsule().strokeBorder(rimBorderColor, lineWidth: max(1, size * 0.02))
+                            Capsule().strokeBorder(Color(red: 0.36, green: 0.12, blue: 0.05), lineWidth: max(1, size * 0.02))
                         )
 
                     // Dây thừng buộc cổ niêu
@@ -43,149 +34,48 @@ struct DNPotView: View {
                 }
                 .zIndex(2)
 
-                // Thân niêu tròn bầu bĩnh
+                // Thân niêu đất nung tròn bầu bĩnh, bề mặt đất nung mộc mạc không ký hiệu
                 ZStack {
                     Ellipse()
-                        .fill(bodyGradient)
+                        .fill(
+                            RadialGradient(
+                                colors: [
+                                    Color(red: 0.88, green: 0.44, blue: 0.22),
+                                    Color(red: 0.67, green: 0.27, blue: 0.12),
+                                    Color(red: 0.42, green: 0.14, blue: 0.06)
+                                ],
+                                center: UnitPoint(x: 0.32, y: 0.28),
+                                startRadius: size * 0.04,
+                                endRadius: size * 0.54
+                            )
+                        )
                         .frame(width: size * 0.88, height: size * 0.76)
                         .overlay(
-                            Ellipse().strokeBorder(bodyBorderColor, lineWidth: max(1.4, size * 0.026))
+                            Ellipse().strokeBorder(Color(red: 0.38, green: 0.13, blue: 0.05), lineWidth: max(1.4, size * 0.025))
                         )
-                        .shadow(color: Color.black.opacity(0.38), radius: size * 0.08, y: size * 0.06)
+                        .shadow(color: Color.black.opacity(0.40), radius: size * 0.08, y: size * 0.06)
 
-                    // Ánh sáng nổi 3D trên thân gốm
+                    // Đường vân gốm bàn xoay mộc mạc ngang thân niêu
+                    Capsule()
+                        .fill(Color(red: 0.38, green: 0.12, blue: 0.04).opacity(0.28))
+                        .frame(width: size * 0.74, height: max(1.5, size * 0.024))
+                        .offset(y: -size * 0.06)
+
+                    Capsule()
+                        .fill(Color(red: 0.96, green: 0.64, blue: 0.42).opacity(0.22))
+                        .frame(width: size * 0.68, height: max(1.2, size * 0.018))
+                        .offset(y: size * 0.04)
+
+                    // Ánh sáng nổi 3D tự nhiên trên mặt đất nung
                     Ellipse()
-                        .fill(Color.white.opacity(kind == .gold ? 0.42 : 0.24))
+                        .fill(Color.white.opacity(0.24))
                         .frame(width: size * 0.22, height: size * 0.36)
                         .rotationEffect(.degrees(-22))
                         .offset(x: -size * 0.20, y: -size * 0.08)
-
-                    // Hoa văn đặc trưng từng loại niêu
-                    potEmblem
                 }
             }
         }
         .frame(width: size, height: size)
-    }
-
-    private var bodyGradient: RadialGradient {
-        switch kind {
-        case .clay:
-            return RadialGradient(
-                colors: [
-                    Color(red: 0.88, green: 0.44, blue: 0.22),
-                    Color(red: 0.68, green: 0.27, blue: 0.12),
-                    Color(red: 0.44, green: 0.15, blue: 0.06)
-                ],
-                center: UnitPoint(x: 0.32, y: 0.28),
-                startRadius: size * 0.04,
-                endRadius: size * 0.54
-            )
-        case .gold:
-            return RadialGradient(
-                colors: [
-                    Color(red: 1.00, green: 0.94, blue: 0.56),
-                    Color(red: 0.94, green: 0.70, blue: 0.16),
-                    Color(red: 0.64, green: 0.40, blue: 0.05)
-                ],
-                center: UnitPoint(x: 0.32, y: 0.28),
-                startRadius: size * 0.04,
-                endRadius: size * 0.54
-            )
-        case .straw:
-            return RadialGradient(
-                colors: [
-                    Color(red: 0.84, green: 0.78, blue: 0.58),
-                    Color(red: 0.64, green: 0.57, blue: 0.38),
-                    Color(red: 0.42, green: 0.36, blue: 0.22)
-                ],
-                center: UnitPoint(x: 0.35, y: 0.30),
-                startRadius: size * 0.04,
-                endRadius: size * 0.54
-            )
-        }
-    }
-
-    private var rimGradient: LinearGradient {
-        switch kind {
-        case .clay:
-            return LinearGradient(
-                colors: [Color(red: 0.82, green: 0.38, blue: 0.18), Color(red: 0.52, green: 0.20, blue: 0.09)],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-        case .gold:
-            return LinearGradient(
-                colors: [FolkTheme.brightGold, Color(red: 0.72, green: 0.48, blue: 0.08)],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-        case .straw:
-            return LinearGradient(
-                colors: [Color(red: 0.78, green: 0.70, blue: 0.48), Color(red: 0.50, green: 0.44, blue: 0.28)],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-        }
-    }
-
-    private var rimBorderColor: Color {
-        switch kind {
-        case .clay: return Color(red: 0.38, green: 0.12, blue: 0.05)
-        case .gold: return Color(red: 0.55, green: 0.32, blue: 0.04)
-        case .straw: return Color(red: 0.34, green: 0.28, blue: 0.16)
-        }
-    }
-
-    private var bodyBorderColor: Color {
-        switch kind {
-        case .clay: return FolkTheme.warmGold.opacity(0.65)
-        case .gold: return Color.white.opacity(0.82)
-        case .straw: return Color(red: 0.36, green: 0.30, blue: 0.18)
-        }
-    }
-
-    @ViewBuilder
-    private var potEmblem: some View {
-        switch kind {
-        case .clay:
-            // Dải giấy đỏ dán thân niêu (nét đặc trưng hội làng!)
-            ZStack {
-                RoundedRectangle(cornerRadius: size * 0.05, style: .continuous)
-                    .fill(FolkTheme.lacquerRed)
-                    .frame(width: size * 0.30, height: size * 0.30)
-                    .rotationEffect(.degrees(45))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: size * 0.05, style: .continuous)
-                            .strokeBorder(FolkTheme.brightGold, lineWidth: max(1, size * 0.02))
-                            .rotationEffect(.degrees(45))
-                    )
-                Text("10")
-                    .font(.system(size: size * 0.17, weight: .black, design: .rounded))
-                    .foregroundStyle(FolkTheme.brightGold)
-            }
-
-        case .gold:
-            VStack(spacing: 0) {
-                Image(systemName: "star.fill")
-                    .font(.system(size: size * 0.22, weight: .black))
-                    .foregroundStyle(FolkTheme.lacquerRed)
-                Text("+25")
-                    .font(.system(size: size * 0.16, weight: .black, design: .rounded))
-                    .foregroundStyle(FolkTheme.lacquerRed)
-            }
-
-        case .straw:
-            // Niêu rơm có dấu hiệu rõ ràng bằng sợi rơm đan chéo & chữ "RƠM" để bé nhận biết vui!
-            VStack(spacing: 1) {
-                Image(systemName: "leaf.fill")
-                    .font(.system(size: size * 0.18, weight: .bold))
-                    .foregroundStyle(Color(red: 0.32, green: 0.26, blue: 0.12))
-                Text("RƠM")
-                    .font(.system(size: size * 0.13, weight: .black, design: .rounded))
-                    .foregroundStyle(Color(red: 0.28, green: 0.22, blue: 0.10))
-            }
-        }
     }
 }
 
@@ -319,16 +209,16 @@ struct DNBambooStickView: View {
     }
 }
 
-/// Biểu tượng minh họa Đập Niêu Đất thu nhỏ dùng trên thẻ Sảnh Chính & Menu.
+/// Biểu tượng minh họa Đập Niêu Đất thu nhỏ dùng trên thẻ Sảnh Chính & Menu (3 niêu đất nung đồng bộ).
 struct DNMiniPotPreview: View {
     let potSize: CGFloat
 
     var body: some View {
         HStack(spacing: 4) {
-            DNPotView(kind: .clay, size: potSize * 0.92)
+            DNPotView(size: potSize * 0.92)
                 .rotationEffect(.degrees(-8))
-            DNPotView(kind: .gold, size: potSize * 1.12, isTargeted: true)
-            DNPotView(kind: .clay, size: potSize * 0.92)
+            DNPotView(size: potSize * 1.12)
+            DNPotView(size: potSize * 0.92)
                 .rotationEffect(.degrees(8))
         }
     }

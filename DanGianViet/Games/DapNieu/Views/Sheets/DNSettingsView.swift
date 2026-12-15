@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Cài đặt Đập Niêu Đất Hội Làng: âm thanh vỡ niêu, giọng khen tiếng Việt, nhạc sáo trúc, tên người chơi & kỷ lục.
+/// Cài đặt Đập Niêu Đất Hội Làng: âm thanh, giọng khen tiếng Việt, nhạc sáo trúc, tên người chơi & 2 bảng kỷ lục.
 struct DNSettingsView: View {
     @ObservedObject var settings: DNSettingsStore
     @Environment(\.dismiss) private var dismiss
@@ -8,9 +8,9 @@ struct DNSettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Âm Thanh & Cổ Vũ Cho Bé") {
-                    Toggle("Hiệu ứng âm thanh (vung gậy, vỡ niêu, trống hội)", isOn: $settings.soundEnabled)
-                    Toggle("Giọng tiếng Việt khen ngợi khi trúng lớn", isOn: $settings.voiceEnabled)
+                Section("Âm Thanh & Cổ Vũ") {
+                    Toggle("Hiệu ứng âm thanh (vung gậy, BỐP!, vỡ loảng xoảng)", isOn: $settings.soundEnabled)
+                    Toggle("Giọng tiếng Việt khen ngợi (không lặp câu)", isOn: $settings.voiceEnabled)
                         .disabled(!settings.soundEnabled)
                     Toggle("Rung nhẹ (Haptics)", isOn: $settings.hapticsEnabled)
                 }
@@ -32,7 +32,7 @@ struct DNSettingsView: View {
                     }
                 }
 
-                Section("Tên Người Chơi (Chơi 1 & 2 Người)") {
+                Section("Tên Người Chơi (1 & 2 Người)") {
                     HStack {
                         Text("Người 1")
                             .foregroundStyle(.secondary)
@@ -47,19 +47,27 @@ struct DNSettingsView: View {
                     }
                 }
 
-                Section("Kỷ Lục Hội Làng") {
+                Section("Kỷ Lục Hội Làng (1 Người)") {
                     HStack {
-                        Text("Điểm cao nhất (1 Người)")
+                        Text("Chế độ 3 Mạng")
                         Spacer()
-                        Text("\(settings.bestSoloScore) điểm")
+                        Text("\(settings.bestLivesScore) điểm")
                             .fontWeight(.bold)
                             .foregroundStyle(FolkTheme.lacquerRed)
                     }
-                    if settings.bestSoloScore > 0 {
+                    HStack {
+                        Text("Chế độ 1 Phút")
+                        Spacer()
+                        Text("\(settings.bestTimedScore) điểm")
+                            .fontWeight(.bold)
+                            .foregroundStyle(FolkTheme.lacquerRed)
+                    }
+                    if settings.bestLivesScore > 0 || settings.bestTimedScore > 0 {
                         Button(role: .destructive) {
-                            settings.bestSoloScore = 0
+                            settings.bestLivesScore = 0
+                            settings.bestTimedScore = 0
                         } label: {
-                            Text("Xóa kỷ lục điểm cao")
+                            Text("Xóa cả 2 kỷ lục điểm cao")
                         }
                     }
                 }

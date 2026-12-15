@@ -1,7 +1,9 @@
 import SwiftUI
 
-/// Sảnh chính trò chơi Đập Niêu Đất Hội Làng — chọn cấp độ (Bé Tập Chơi / Hội Xuân / Trạng Nguyên),
-/// chơi 1 người săn 3 sao vàng hoặc thi đấu 2 người cùng Ba/Mẹ trên cùng 1 máy.
+/// Sảnh chính Đập Niêu Đất Hội Làng:
+/// - Chọn Hình Thức: Theo Mạng (3 ❤️, trúng liên tiếp 10 hồi +1 ❤️) hoặc 1 Phút (60s đập hụt thoải mái).
+/// - Chọn Cấp Độ: Bé Tập Chơi / Hội Xuân / Trạng Nguyên.
+/// - Chơi 1 Người hoặc Thi Đấu 2 Người cùng máy.
 struct DNMainMenuView: View {
     @ObservedObject var settings: DNSettingsStore
     let onStartGame: (DNGameMode) -> Void
@@ -14,9 +16,10 @@ struct DNMainMenuView: View {
         GeometryReader { geo in
             let isCompactH = geo.size.height < 460
             let hPad = max(18, min(42, geo.size.width * 0.04))
+            let bestForSelected = settings.bestScore(for: settings.selectedPlayRule)
 
-            VStack(spacing: isCompactH ? 8 : 16) {
-                // Thanh đỉnh: Sảnh Dân Gian + Nhạc sáo trúc + Luật chơi + Cài đặt
+            VStack(spacing: isCompactH ? 7 : 14) {
+                // Thanh đỉnh
                 HStack(spacing: 8) {
                     if let onReturnToHub {
                         Button {
@@ -83,9 +86,8 @@ struct DNMainMenuView: View {
 
                 Spacer(minLength: 0)
 
-                // Bố cục ngang 2 cột cân đối
                 HStack(alignment: .center, spacing: isCompactH ? 18 : 34) {
-                    // Cột trái: Tiêu đề + 3 niêu đất minh họa + kỷ lục điểm cao
+                    // Cột trái: Tiêu đề + 3 niêu đất nung bí ẩn + Kỷ lục theo hình thức đang chọn
                     VStack(alignment: .leading, spacing: isCompactH ? 8 : 14) {
                         Text("TRÒ CHƠI HỘI LÀNG CHO BÉ & GIA ĐÌNH")
                             .font(.system(size: isCompactH ? 9.5 : 11.5, weight: .bold, design: .serif))
@@ -111,7 +113,7 @@ struct DNMainMenuView: View {
                             .shadow(color: FolkTheme.darkWood.opacity(0.95), radius: 2, y: 3)
                             .shadow(color: Color.black.opacity(0.65), radius: 12, y: 5)
 
-                        Text("Canh nhịp vung gậy tre đập vỡ niêu đất • Săn Niêu Vàng • Thu thập quà tuổi thơ Việt Nam!")
+                        Text("Niêu đất bí ẩn đồng nhất bên ngoài • Chơi 3 Mạng (trúng 10 hồi +1 ❤️) hoặc Thử thách 1 Phút!")
                             .font(.system(size: isCompactH ? 11.5 : 14, weight: .semibold))
                             .foregroundStyle(FolkTheme.parchment.opacity(0.95))
                             .shadow(color: Color.black.opacity(0.8), radius: 4, y: 2)
@@ -120,15 +122,15 @@ struct DNMainMenuView: View {
                         HStack(spacing: 12) {
                             DNMiniPotPreview(potSize: isCompactH ? 36 : 48)
 
-                            if settings.bestSoloScore > 0 {
+                            if bestForSelected > 0 {
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text("KỶ LỤC HỘI LÀNG")
+                                    Text("KỶ LỤC (\(settings.selectedPlayRule.shortName.uppercased()))")
                                         .font(.system(size: 9, weight: .bold))
                                         .foregroundStyle(FolkTheme.warmGold)
                                     HStack(spacing: 4) {
                                         Image(systemName: "trophy.fill")
                                             .foregroundStyle(FolkTheme.brightGold)
-                                        Text("\(settings.bestSoloScore) điểm")
+                                        Text("\(bestForSelected) điểm")
                                             .font(.system(size: isCompactH ? 13 : 16, weight: .black, design: .rounded))
                                             .foregroundStyle(FolkTheme.brightGold)
                                     }
@@ -144,13 +146,64 @@ struct DNMainMenuView: View {
                         }
                         .padding(.top, 2)
                     }
-                    .frame(maxWidth: geo.size.width * 0.44, alignment: .leading)
+                    .frame(maxWidth: geo.size.width * 0.43, alignment: .leading)
 
-                    // Cột phải: Bảng gỗ sơn mài chọn cấp độ & vào chơi 1 người / 2 người
-                    VStack(spacing: isCompactH ? 9 : 14) {
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text("CHỌN CẤP ĐỘ")
-                                .font(.system(size: 10.5, weight: .bold))
+                    // Cột phải: Chọn Hình Thức (3 Mạng / 1 Phút), Cấp Độ & Vào Chơi
+                    VStack(spacing: isCompactH ? 8 : 12) {
+                        // 1. Hình thức chơi
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text("HÌNH THỨC CHƠI")
+                                .font(.system(size: 10, weight: .bold))
+                                .tracking(1.1)
+                                .foregroundStyle(FolkTheme.warmGold)
+
+                            HStack(spacing: 7) {
+                                ForEach(DNPlayRule.allCases) { rule in
+                                    let selected = settings.selectedPlayRule == rule
+                                    Button {
+                                        DNSoundManager.shared.play(.uiTap, volume: 0.5)
+                                        DNHapticManager.shared.tap()
+                                        settings.selectedPlayRule = rule
+                                    } label: {
+                                        HStack(spacing: 5) {
+                                            Image(systemName: rule == .lives ? "heart.fill" : "timer")
+                                                .font(.system(size: isCompactH ? 11.5 : 13, weight: .bold))
+                                            Text(rule.displayName)
+                                                .font(.system(size: isCompactH ? 11.5 : 13, weight: .bold))
+                                                .lineLimit(1)
+                                                .minimumScaleFactor(0.8)
+                                        }
+                                        .foregroundStyle(selected ? FolkTheme.brightGold : FolkTheme.parchment.opacity(0.82))
+                                        .frame(maxWidth: .infinity)
+                                        .padding(.vertical, isCompactH ? 7 : 9)
+                                        .padding(.horizontal, 6)
+                                        .background(
+                                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                                .fill(selected ? FolkTheme.lacquerRed : Color.white.opacity(0.08))
+                                                .overlay(
+                                                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                                        .strokeBorder(
+                                                            selected ? FolkTheme.brightGold : FolkTheme.warmGold.opacity(0.35),
+                                                            lineWidth: selected ? 1.8 : 1
+                                                        )
+                                                )
+                                        )
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+
+                            Text(settings.selectedPlayRule.description)
+                                .font(.system(size: isCompactH ? 9.5 : 11, weight: .medium))
+                                .foregroundStyle(FolkTheme.brightGold.opacity(0.92))
+                                .lineLimit(2)
+                                .minimumScaleFactor(0.82)
+                        }
+
+                        // 2. Cấp độ tốc độ
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text("CẤP ĐỘ TỐC ĐỘ")
+                                .font(.system(size: 10, weight: .bold))
                                 .tracking(1.1)
                                 .foregroundStyle(FolkTheme.warmGold)
 
@@ -163,12 +216,12 @@ struct DNMainMenuView: View {
                                         settings.selectedDifficulty = diff
                                     } label: {
                                         Text(diff.displayName)
-                                            .font(.system(size: isCompactH ? 11.5 : 13, weight: .bold))
+                                            .font(.system(size: isCompactH ? 11 : 12.5, weight: .bold))
                                             .foregroundStyle(selected ? FolkTheme.brightGold : FolkTheme.parchment.opacity(0.82))
                                             .lineLimit(1)
                                             .minimumScaleFactor(0.8)
                                             .frame(maxWidth: .infinity)
-                                            .padding(.vertical, isCompactH ? 8 : 10)
+                                            .padding(.vertical, isCompactH ? 6.5 : 9)
                                             .padding(.horizontal, 4)
                                             .background(
                                                 RoundedRectangle(cornerRadius: 10, style: .continuous)
@@ -185,33 +238,29 @@ struct DNMainMenuView: View {
                                     .buttonStyle(.plain)
                                 }
                             }
-
-                            Text(settings.selectedDifficulty.shortSubtitle)
-                                .font(.system(size: isCompactH ? 10.5 : 12, weight: .medium))
-                                .foregroundStyle(FolkTheme.parchment.opacity(0.86))
-                                .padding(.top, 2)
                         }
 
-                        // Hai nút Vào Chơi chính
-                        VStack(spacing: isCompactH ? 8 : 11) {
+                        // 3. Hai nút vào chơi chính
+                        VStack(spacing: isCompactH ? 7 : 10) {
                             Button {
                                 DNSoundManager.shared.play(.uiTap, volume: 0.65)
                                 DNHapticManager.shared.tap()
                                 onStartGame(.solo(
+                                    rule: settings.selectedPlayRule,
                                     difficulty: settings.selectedDifficulty,
                                     playerName: settings.player1Name
                                 ))
                             } label: {
                                 HStack(spacing: 8) {
-                                    Image(systemName: "star.fill")
-                                    Text("CHƠI 1 NGƯỜI (\(settings.selectedDifficulty.displayName.uppercased()))")
+                                    Image(systemName: "play.fill")
+                                    Text("CHƠI 1 NGƯỜI (\(settings.selectedPlayRule.shortName.uppercased()))")
                                         .font(.system(size: isCompactH ? 12.5 : 14.5, weight: .black, design: .serif))
                                         .lineLimit(1)
                                         .minimumScaleFactor(0.8)
                                 }
                                 .foregroundStyle(FolkTheme.brightGold)
                                 .frame(maxWidth: .infinity)
-                                .padding(.vertical, isCompactH ? 11 : 14)
+                                .padding(.vertical, isCompactH ? 9.5 : 13)
                                 .padding(.horizontal, 10)
                             }
                             .buttonStyle(FolkActionButtonStyle(variant: .primaryRed))
@@ -220,6 +269,7 @@ struct DNMainMenuView: View {
                                 DNSoundManager.shared.play(.uiTap, volume: 0.65)
                                 DNHapticManager.shared.tap()
                                 onStartGame(.twoPlayers(
+                                    rule: settings.selectedPlayRule,
                                     difficulty: settings.selectedDifficulty,
                                     player1Name: settings.player1Name,
                                     player2Name: settings.player2Name
@@ -228,34 +278,20 @@ struct DNMainMenuView: View {
                                 HStack(spacing: 8) {
                                     Image(systemName: "person.2.fill")
                                     Text("THI ĐẤU 2 NGƯỜI (\(settings.player1Name) & \(settings.player2Name))")
-                                        .font(.system(size: isCompactH ? 12 : 14, weight: .bold, design: .serif))
+                                        .font(.system(size: isCompactH ? 12 : 13.5, weight: .bold, design: .serif))
                                         .lineLimit(1)
                                         .minimumScaleFactor(0.8)
                                 }
                                 .foregroundStyle(FolkTheme.parchment)
                                 .frame(maxWidth: .infinity)
-                                .padding(.vertical, isCompactH ? 10 : 13)
+                                .padding(.vertical, isCompactH ? 8.5 : 12)
                                 .padding(.horizontal, 10)
                             }
                             .buttonStyle(FolkActionButtonStyle(variant: .jadeAccent))
                         }
-
-                        // Gợi ý đổi tên trong Cài đặt
-                        Button {
-                            DNSoundManager.shared.play(.uiTap, volume: 0.5)
-                            showSettings = true
-                        } label: {
-                            HStack(spacing: 5) {
-                                Image(systemName: "pencil")
-                                Text("Đổi tên người chơi & cài đặt giọng khen")
-                            }
-                            .font(.system(size: isCompactH ? 10.5 : 11.5, weight: .semibold))
-                            .foregroundStyle(FolkTheme.warmGold.opacity(0.92))
-                        }
-                        .buttonStyle(.plain)
                     }
-                    .padding(isCompactH ? 14 : 20)
-                    .frame(maxWidth: min(468, geo.size.width * 0.49))
+                    .padding(isCompactH ? 12 : 18)
+                    .frame(maxWidth: min(478, geo.size.width * 0.51))
                     .background(
                         RoundedRectangle(cornerRadius: 22, style: .continuous)
                             .fill(FolkTheme.darkWood.opacity(0.90))
@@ -270,7 +306,7 @@ struct DNMainMenuView: View {
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, hPad)
-            .padding(.vertical, isCompactH ? 10 : 18)
+            .padding(.vertical, isCompactH ? 8 : 16)
             .frame(width: geo.size.width, height: geo.size.height)
         }
         .background {

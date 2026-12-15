@@ -1,7 +1,40 @@
 import Foundation
 import SwiftUI
 
-/// Cấp độ chơi Đập Niêu Đất Hội Làng (thiết kế thân thiện cho bé lớp 2 tới cả gia đình).
+/// Hình thức chơi Đập Niêu Đất: Theo Mạng (3 mạng, trúng 10 cái liên tiếp hồi +1 mạng) hoặc Đếm Ngược 1 Phút.
+enum DNPlayRule: String, CaseIterable, Identifiable, Codable, Hashable {
+    case lives
+    case timed60s
+
+    var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .lives: return "Theo Mạng (3 ❤️)"
+        case .timed60s: return "1 Phút (60s)"
+        }
+    }
+
+    var shortName: String {
+        switch self {
+        case .lives: return "3 Mạng"
+        case .timed60s: return "1 Phút"
+        }
+    }
+
+    var description: String {
+        switch self {
+        case .lives: return "Có 3 mạng (hụt mất 1 mạng) • Trúng liên tiếp 10 niêu hồi +1 mạng!"
+        case .timed60s: return "Chơi trong 60 giây • Đập hụt thoải mái, hết giờ tổng kết điểm!"
+        }
+    }
+
+    static let maxLives: Int = 3
+    static let healStreakStep: Int = 10
+    static let timedDurationSeconds: Double = 60.0
+}
+
+/// Cấp độ tốc độ & độ đung đưa của Đập Niêu Đất.
 enum DNDifficulty: String, CaseIterable, Identifiable, Codable, Hashable {
     case easy
     case medium
@@ -19,13 +52,12 @@ enum DNDifficulty: String, CaseIterable, Identifiable, Codable, Hashable {
 
     var shortSubtitle: String {
         switch self {
-        case .easy: return "Chậm rãi • Dễ đập • Toàn niêu quà"
-        case .medium: return "Nhịp vừa • Có Niêu Vàng & Niêu Rơm"
-        case .hard: return "Nhanh vui • Niêu đung đưa • Thưởng lớn"
+        case .easy: return "Gậy chậm rãi • Dễ canh • Toàn niêu có quà bí mật"
+        case .medium: return "Nhịp vừa vui • Lẫn niêu kho báu & niêu rơm bất ngờ"
+        case .hard: return "Nhịp nhanh kịch tính • Niêu đung đưa mạnh • Thưởng lớn"
         }
     }
 
-    /// Tốc độ lướt của gậy tre (tỷ lệ chiều ngang sân khấu mỗi giây).
     var baseStrikerSpeed: Double {
         switch self {
         case .easy: return 0.38
@@ -34,7 +66,6 @@ enum DNDifficulty: String, CaseIterable, Identifiable, Codable, Hashable {
         }
     }
 
-    /// Bán kính trúng niêu (theo tọa độ chuẩn hóa 0...1).
     var hitRadius: Double {
         switch self {
         case .easy: return 0.088
@@ -43,7 +74,6 @@ enum DNDifficulty: String, CaseIterable, Identifiable, Codable, Hashable {
         }
     }
 
-    /// Biên độ đung đưa ngang của mỗi niêu đất.
     var potSwayAmplitude: Double {
         switch self {
         case .easy: return 0.012
@@ -52,7 +82,6 @@ enum DNDifficulty: String, CaseIterable, Identifiable, Codable, Hashable {
         }
     }
 
-    /// Tốc độ đung đưa (rad/s).
     var potSwaySpeed: Double {
         switch self {
         case .easy: return 1.5
@@ -61,16 +90,6 @@ enum DNDifficulty: String, CaseIterable, Identifiable, Codable, Hashable {
         }
     }
 
-    /// Tổng số lượt đập trong chế độ 1 người.
-    var soloTurns: Int {
-        switch self {
-        case .easy: return 10
-        case .medium: return 10
-        case .hard: return 12
-        }
-    }
-
-    /// Số niêu treo mỗi đợt.
     var potsPerWave: Int {
         switch self {
         case .easy: return 4
@@ -79,7 +98,7 @@ enum DNDifficulty: String, CaseIterable, Identifiable, Codable, Hashable {
         }
     }
 
-    /// Số niêu rơm vui nhộn mỗi đợt (0 ở cấp Bé Tập Chơi để bé luôn vui!).
+    /// Số niêu rơm bí mật lẫn trong mỗi đợt (0 ở Bé Tập Chơi).
     var strawPotCount: Int {
         switch self {
         case .easy: return 0
@@ -89,14 +108,21 @@ enum DNDifficulty: String, CaseIterable, Identifiable, Codable, Hashable {
     }
 }
 
-/// Chế độ chơi Đập Niêu Đất: 1 Người (bé chơi rèn phản xạ) hoặc 2 Người (thi lượt cùng Ba/Mẹ).
+/// Chế độ chơi Đập Niêu Đất: 1 Người hoặc 2 Người, kết hợp với hình thức (3 Mạng / 1 Phút) và cấp độ.
 enum DNGameMode: Equatable, Hashable, Codable {
-    case solo(difficulty: DNDifficulty, playerName: String)
-    case twoPlayers(difficulty: DNDifficulty, player1Name: String, player2Name: String)
+    case solo(rule: DNPlayRule, difficulty: DNDifficulty, playerName: String)
+    case twoPlayers(rule: DNPlayRule, difficulty: DNDifficulty, player1Name: String, player2Name: String)
+
+    var playRule: DNPlayRule {
+        switch self {
+        case .solo(let r, _, _), .twoPlayers(let r, _, _, _):
+            return r
+        }
+    }
 
     var difficulty: DNDifficulty {
         switch self {
-        case .solo(let d, _), .twoPlayers(let d, _, _):
+        case .solo(_, let d, _), .twoPlayers(_, let d, _, _):
             return d
         }
     }
@@ -105,20 +131,13 @@ enum DNGameMode: Equatable, Hashable, Codable {
         if case .twoPlayers = self { return true }
         return false
     }
-
-    var totalTurns: Int {
-        switch self {
-        case .solo(let d, _): return d.soloTurns
-        case .twoPlayers: return 12 // 6 lượt mỗi người
-        }
-    }
 }
 
-/// 3 loại niêu treo trên dây hội làng.
+/// Phần thưởng ẩn bên trong chiếc niêu đất (bên ngoài tất cả niêu đều giống hệt nhau để tạo bất ngờ!).
 enum DNPotKind: String, Codable, Hashable {
-    case clay   // Niêu đất nung đỏ (+10 điểm + quà dân gian)
-    case gold   // Niêu sơn vàng kho báu (+25 điểm + quà đặc biệt)
-    case straw  // Niêu rơm vui nhộn (0 điểm, văng rơm hài hước)
+    case clay   // Quà dân gian thường (+10 điểm)
+    case gold   // Kho báu vàng bí mật (+25 điểm + hiệu ứng vàng rực rỡ!)
+    case straw  // Niêu rơm bất ngờ (0 điểm, văng rơm vui nhộn, không mất mạng)
 
     var basePoints: Int {
         switch self {
@@ -178,21 +197,6 @@ enum DNGift: String, CaseIterable, Identifiable, Codable, Hashable {
         }
     }
 
-    var symbolName: String {
-        switch self {
-        case .banhChung: return "square.grid.2x2.fill"
-        case .denOngSao: return "star.fill"
-        case .toHe: return "paintpalette.fill"
-        case .dieuGiay: return "paperplane.fill"
-        case .chongChong: return "wind"
-        case .trongCom: return "music.quarternote.3"
-        case .keoKeo: return "gift.fill"
-        case .hoaMai: return "sun.max.fill"
-        case .denLong: return "lamp.desk.fill"
-        case .dauLan: return "crown.fill"
-        }
-    }
-
     var accentColor: Color {
         switch self {
         case .banhChung: return Color(red: 0.18, green: 0.58, blue: 0.30)
@@ -217,27 +221,22 @@ enum DNGift: String, CaseIterable, Identifiable, Codable, Hashable {
     }
 }
 
-/// Một chiếc niêu đất đang treo trên dây hội làng.
+/// Một chiếc niêu đất đang treo trên dây hội làng (bên ngoài giống hệt nhau, bên trong chứa bí mật!).
 struct DNPotItem: Equatable, Hashable, Identifiable, Codable {
     let id: UUID
     let slotIndex: Int
     let kind: DNPotKind
     let gift: DNGift?
-    /// Vị trí ngang trung tâm chuẩn hóa (0.14...0.86).
     let baseX: Double
-    /// Pha đung đưa ban đầu.
     let swayPhase: Double
-    /// Chiều dài dây treo (tạo nét tự nhiên sinh động).
     let ropeDropFactor: Double
     var isBroken: Bool
 
-    /// Tọa độ ngang hiện tại của niêu tại thời điểm `elapsed` (giây).
     func currentX(at elapsed: Double, difficulty: DNDifficulty) -> Double {
         let offset = sin(elapsed * difficulty.potSwaySpeed + swayPhase) * difficulty.potSwayAmplitude
         return min(0.92, max(0.08, baseX + offset))
     }
 
-    /// Góc lắc nhẹ (độ) của niêu theo gió.
     func swayDegrees(at elapsed: Double, difficulty: DNDifficulty) -> Double {
         let maxDeg: Double = {
             switch difficulty {
@@ -250,26 +249,32 @@ struct DNPotItem: Equatable, Hashable, Identifiable, Codable {
     }
 }
 
-/// Trạng thái điểm số của 1 người chơi.
+/// Trạng thái điểm, mạng & quà của 1 người chơi.
 struct DNPlayerScore: Equatable, Hashable, Identifiable {
     let id: Int
     var name: String
     var score: Int
+    var lives: Int
     var smashedCount: Int
+    var missedCount: Int
     var goldSmashedCount: Int
+    /// Chuỗi đập trúng niêu liên tiếp (đủ 10 cái liên tiếp sẽ hồi +1 mạng trong chế độ Theo Mạng!).
     var currentStreak: Int
     var bestStreak: Int
     var collectedGifts: [DNGift]
     var turnsTaken: Int
+    var hasFinishedTimedRound: Bool
+
+    var isEliminatedInLivesMode: Bool { lives <= 0 }
 }
 
 /// Kết quả chi tiết của một cú vung gậy tre đập niêu.
 struct DNSwingOutcome: Equatable {
     enum ResultKind: Equatable {
-        case bullseye(DNPotKind)   // Đập trúng chính giữa niêu!
-        case hit(DNPotKind)        // Đập trúng niêu!
-        case strawDummy            // Đập trúng niêu rơm vui nhộn
-        case miss                  // Vung gậy hụt
+        case bullseye(DNPotKind)
+        case hit(DNPotKind)
+        case strawDummy
+        case miss
     }
 
     let playerId: Int
@@ -280,6 +285,10 @@ struct DNSwingOutcome: Equatable {
     let pointsEarned: Int
     let unlockedGift: DNGift?
     let newStreak: Int
+    /// Người chơi vừa mất 1 mạng do đánh hụt (chỉ trong chế độ Theo Mạng).
+    let lostLife: Bool
+    /// Người chơi vừa được tự hồi +1 mạng nhờ đập trúng liên tiếp 10 niêu!
+    let healedLife: Bool
     let headline: String
     let subtitle: String
     let waveCleared: Bool
@@ -292,18 +301,19 @@ struct DNMatchState: Equatable {
     var pots: [DNPotItem]
     var players: [DNPlayerScore]
     var activePlayerIndex: Int
-    var turnsRemaining: Int
-    var totalTurns: Int
+    /// Thời gian còn lại (giây) cho lượt hiện tại trong chế độ 1 Phút (`60 -> 0`).
+    var timeRemainingSeconds: Double
+    /// Đang tạm dừng chuyển lượt giữa Người 1 và Người 2 trong chế độ 2 Người (1 Phút).
+    var awaitingSecondPlayerStart: Bool
+    var isFinished: Bool
 
-    var isFinished: Bool { turnsRemaining <= 0 }
     var activePlayer: DNPlayerScore { players[activePlayerIndex] }
 
-    /// Số sao thưởng (1...3) cho chế độ 1 người chơi dựa theo điểm đạt được.
+    /// Số sao thưởng (1...3) cho chế độ 1 người chơi.
     var soloStarRating: Int {
         guard let p = players.first else { return 1 }
-        let ratio = Double(p.smashedCount) / Double(max(1, totalTurns))
-        if p.score >= 120 || ratio >= 0.8 { return 3 }
-        if p.score >= 60 || ratio >= 0.45 { return 2 }
+        if p.score >= 220 || p.smashedCount >= 14 { return 3 }
+        if p.score >= 100 || p.smashedCount >= 7 { return 2 }
         return 1
     }
 

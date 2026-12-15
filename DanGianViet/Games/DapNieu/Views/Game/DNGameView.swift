@@ -1,9 +1,9 @@
 import SwiftUI
 
 /// Sân khấu Hội Làng Đập Niêu Đất:
-/// - Dây treo niêu đất đung đưa giữa 2 cột tre trang trí cờ hội.
-/// - Cây gậy tre & vòng ngắm hoa mai di chuyển mượt qua lại phía dưới.
-/// - Bé chạm bất cứ chỗ nào trên sân hoặc bấm nút ĐẬP NIÊU! để vung gậy vỡ niêu nhận quà!
+/// - Tất cả niêu đất giống hệt nhau bên ngoài để tăng kịch tính & bất ngờ khi vỡ!
+/// - Hỗ trợ 2 hình thức: Theo Mạng (3 ❤️, trúng 10 liên tiếp hồi +1 ❤️) & Đếm Ngược 1 Phút (60s).
+/// - Gậy tre lướt & vung 60/120fps VSync chạm thẳng thân niêu ("BỐP!") -> 18 mảnh sành rơi xuống sân nảy "LOẢNG XOẢNG!".
 struct DNGameView: View {
     @StateObject private var vm: DNViewModel
     @ObservedObject var settings: DNSettingsStore
@@ -37,11 +37,23 @@ struct DNGameView: View {
                 .padding(.vertical, isCompactH ? 7 : 12)
                 .frame(width: geo.size.width, height: geo.size.height)
 
+                // Màn hình chuyển lượt giữa Người 1 -> Người 2 trong chế độ 2 Người (1 Phút)
+                if vm.state.awaitingSecondPlayerStart && vm.state.players.count >= 2 {
+                    DNSecondPlayerHandoffOverlay(
+                        player1: vm.state.players[0],
+                        player2: vm.state.players[1],
+                        onStartSecondPlayer: { vm.startSecondPlayerTimedRound() }
+                    )
+                    .transition(.opacity.combined(with: .scale(scale: 0.94)))
+                    .zIndex(18)
+                }
+
+                // Bảng tổng kết cuối ván
                 if vm.showFinishOverlay {
                     DNFinishOverlayView(
                         state: vm.state,
                         isNewBest: vm.isNewBestRecord,
-                        bestSoloScore: settings.bestSoloScore,
+                        bestScoreForRule: settings.bestScore(for: vm.state.mode.playRule),
                         onPlayAgain: { vm.restartMatch() },
                         onReturnToMenu: {
                             vm.cleanupOnExit()
@@ -56,7 +68,7 @@ struct DNGameView: View {
                     FolkConfirmDialog(
                         icon: "arrow.uturn.backward.circle.fill",
                         title: "Rời Hội Đập Niêu?",
-                        message: "Ván chơi vẫn còn lượt đập. Bạn có muốn quay về màn hình chọn chế độ không?",
+                        message: "Ván chơi đang diễn ra. Bạn có chắc muốn quay về màn hình chọn chế độ không?",
                         cancelTitle: "Chơi tiếp",
                         confirmTitle: "Về Menu",
                         onCancel: { showExitConfirm = false },
@@ -96,13 +108,16 @@ struct DNGameView: View {
         .statusBarHidden(true)
     }
 
-    // MARK: - Top HUD
+    // MARK: - Top HUD (3-Lives Hearts OR 60s Countdown Timer)
 
     private func topHUD(isCompactH: Bool) -> some View {
-        HStack(spacing: isCompactH ? 6 : 10) {
+        let rule = vm.state.mode.playRule
+
+        return HStack(spacing: isCompactH ? 6 : 10) {
             Button {
                 DNSoundManager.shared.play(.uiTap, volume: 0.5)
-                if !vm.state.isFinished && vm.state.turnsRemaining < vm.state.totalTurns {
+                let hasProgress = vm.state.players.contains { $0.turnsTaken > 0 }
+                if !vm.state.isFinished && hasProgress {
                     showExitConfirm = true
                 } else {
                     vm.cleanupOnExit()
@@ -120,36 +135,59 @@ struct DNGameView: View {
             }
             .buttonStyle(FolkActionButtonStyle(variant: .subtlePill))
 
-            // Huy hiệu lượt đập còn lại & đợt niêu
-            HStack(spacing: 6) {
-                Image(systemName: "flag.fill")
-                    .font(.system(size: 10.5))
-                    .foregroundStyle(FolkTheme.warmGold)
-                Text("Đợt \(vm.state.waveNumber)")
-                    .font(.system(size: isCompactH ? 11 : 12.5, weight: .bold))
-                    .foregroundStyle(FolkTheme.parchment)
-                Text("•")
-                    .foregroundStyle(FolkTheme.warmGold)
-                Text("Còn \(vm.state.turnsRemaining) lượt")
-                    .font(.system(size: isCompactH ? 11 : 13, weight: .black, design: .rounded))
-                    .foregroundStyle(FolkTheme.brightGold)
+            // Trái: Hiển thị ĐỒNG HỒ 60s (chế độ 1 Phút) hoặc 3 TRÁI TIM + TIẾN ĐỘ HỒI MẠNG (chế độ Theo Mạng)
+            if rule == .timed60s {
+                let secInt = Int(ceil(vm.state.timeRemainingSeconds))
+                let isUrgent = secInt <= 10 && !vm.state.isFinished
+                HStack(spacing: 6) {
+                    Image(systemName: "timer")
+                        .font(.system(size: isCompactH ? 12 : 14, weight: .black))
+                        .foregroundStyle(isUrgent ? Color.white : FolkTheme.brightGold)
+                    Text(String(format: "%02d:%02d", secInt / 60, secInt % 60))
+                        .font(.system(size: isCompactH ? 14 : 17, weight: .black, design: .monospaced))
+                        .foregroundStyle(isUrgent ? Color.white : FolkTheme.brightGold)
+                }
+                .padding(.horizontal, 12)
+                .frame(minHeight: isCompactH ? 32 : 36)
+                .background(
+                    Capsule()
+                        .fill(isUrgent ? FolkTheme.emberRed : FolkTheme.darkWood.opacity(0.90))
+                        .overlay(Capsule().strokeBorder(isUrgent ? Color.white : FolkTheme.brightGold.opacity(0.8), lineWidth: 1.5))
+                )
+            } else {
+                // Chế độ Theo Mạng: hiện trái tim của người đang chơi (hoặc Solo) + tiến độ chuỗi X/10 hồi tim!
+                let active = vm.state.activePlayer
+                let progressToHeal = active.currentStreak % DNPlayRule.healStreakStep
+
+                HStack(spacing: 7) {
+                    heartsRow(lives: active.lives, compact: isCompactH)
+
+                    if active.currentStreak > 0 {
+                        Text("\(progressToHeal == 0 ? DNPlayRule.healStreakStep : progressToHeal)/10→❤️")
+                            .font(.system(size: isCompactH ? 9.5 : 11, weight: .black, design: .rounded))
+                            .foregroundStyle(FolkTheme.brightGold)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(Capsule().fill(Color.white.opacity(0.12)))
+                    }
+                }
+                .padding(.horizontal, 10)
+                .frame(minHeight: isCompactH ? 32 : 36)
+                .background(
+                    Capsule()
+                        .fill(FolkTheme.darkWood.opacity(0.90))
+                        .overlay(Capsule().strokeBorder(FolkTheme.warmGold.opacity(0.6), lineWidth: 1.2))
+                )
             }
-            .padding(.horizontal, 11)
-            .frame(minHeight: isCompactH ? 32 : 36)
-            .background(
-                Capsule()
-                    .fill(FolkTheme.darkWood.opacity(0.88))
-                    .overlay(Capsule().strokeBorder(FolkTheme.warmGold.opacity(0.55), lineWidth: 1))
-            )
 
             Spacer(minLength: 4)
 
-            // Bảng điểm (1 người hoặc 2 người thi đấu)
+            // Giữa: Điểm số 1 người hoặc 2 người
             if vm.state.mode.isTwoPlayers {
                 HStack(spacing: 8) {
                     ForEach(Array(vm.state.players.enumerated()), id: \.element.id) { idx, p in
-                        let isTurn = (idx == vm.state.activePlayerIndex) && !vm.state.isFinished
-                        HStack(spacing: 6) {
+                        let isTurn = (idx == vm.state.activePlayerIndex) && !vm.state.isFinished && !vm.state.awaitingSecondPlayerStart
+                        HStack(spacing: 5) {
                             Circle()
                                 .fill(idx == 0 ? FolkTheme.emberRed : FolkTheme.jadeGreen)
                                 .frame(width: 9, height: 9)
@@ -161,6 +199,12 @@ struct DNGameView: View {
                             Text("\(p.score)đ")
                                 .font(.system(size: isCompactH ? 12 : 14, weight: .black, design: .rounded))
                                 .foregroundStyle(FolkTheme.brightGold)
+
+                            if rule == .lives {
+                                Text("❤️\(p.lives)")
+                                    .font(.system(size: isCompactH ? 10 : 11.5, weight: .bold))
+                                    .foregroundStyle(p.lives > 0 ? Color.white : FolkTheme.parchment.opacity(0.45))
+                            }
                             if isTurn {
                                 Text("LƯỢT")
                                     .font(.system(size: 8.5, weight: .black))
@@ -246,7 +290,19 @@ struct DNGameView: View {
         }
     }
 
-    // MARK: - Main Festival Stage (Rope + Swaying Pots + Swinging Bamboo Stick)
+    private func heartsRow(lives: Int, compact: Bool) -> some View {
+        HStack(spacing: 3) {
+            ForEach(0..<DNPlayRule.maxLives, id: \.self) { idx in
+                Image(systemName: idx < lives ? "heart.fill" : "heart")
+                    .font(.system(size: compact ? 13 : 16, weight: .bold))
+                    .foregroundStyle(idx < lives ? Color(red: 0.96, green: 0.24, blue: 0.24) : FolkTheme.parchment.opacity(0.32))
+                    .scaleEffect(idx < lives ? 1.0 : 0.88)
+                    .animation(.spring(response: 0.3, dampingFraction: 0.6), value: lives)
+            }
+        }
+    }
+
+    // MARK: - Main Festival Stage (120fps VSync, Identical Mystery Clay Pots, Zero Sightline)
 
     private func festivalStage(isCompactH: Bool) -> some View {
         GeometryReader { stage in
@@ -261,10 +317,9 @@ struct DNGameView: View {
             let groundDistance = max(95, floorY - potCenterY)
             let potSize = max(50, min(isCompactH ? 74 : 112, min(w * 0.125, h * 0.34)))
             let gripY = h * 0.95
-            // Chiều dài gậy tre tính chính xác theo hình học để lúc vung qua -14° đầu gậy chạm ĐÚNG thân niêu!
             let stickLength = max(92, (gripY - potCenterY) * 1.05)
 
-            TimelineView(.animation(paused: vm.state.isFinished && vm.activeBursts.isEmpty && vm.activeMiss == nil)) { timeline in
+            TimelineView(.animation(paused: (vm.state.isFinished || vm.state.awaitingSecondPlayerStart) && vm.activeBursts.isEmpty && vm.activeMiss == nil)) { timeline in
                 let now = timeline.date
                 let elapsed = vm.elapsedTime(at: now)
                 let strikerNormX = vm.strikerX(at: now)
@@ -273,13 +328,13 @@ struct DNGameView: View {
                 let stickPose = vm.stickPose(at: now)
 
                 ZStack {
-                    // Cột tre trái & phải giữ dây hội làng
+                    // Cột tre trái & phải
                     bambooPole(height: h * 0.88)
                         .position(x: poleInset, y: h * 0.52)
                     bambooPole(height: h * 0.88)
                         .position(x: w - poleInset, y: h * 0.52)
 
-                    // Dây thừng ngang căng giữa 2 cột tre (hơi võng nhẹ tự nhiên)
+                    // Dây thừng treo niêu
                     Path { path in
                         path.move(to: CGPoint(x: poleInset, y: ropeY))
                         path.addQuadCurve(
@@ -297,7 +352,7 @@ struct DNGameView: View {
                     )
                     .shadow(color: Color.black.opacity(0.4), radius: 3, y: 2)
 
-                    // Các niêu đất đang treo đung đưa mượt 60/120fps trên dây (không có thước ngắm hay vòng báo giúp bé tự canh thú vị hơn!)
+                    // TẤT CẢ niêu đất giống hệt nhau bên ngoài để tăng tối đa tính hồi hộp & bất ngờ!
                     ForEach(vm.state.pots) { pot in
                         if !pot.isBroken {
                             let normX = pot.currentX(at: elapsed, difficulty: diff)
@@ -306,20 +361,19 @@ struct DNGameView: View {
                             let py = sag + baseDrop * CGFloat(pot.ropeDropFactor)
                             let swayDeg = pot.swayDegrees(at: elapsed, difficulty: diff)
 
-                            // Sợi dây nhỏ treo niêu
                             Path { path in
                                 path.move(to: CGPoint(x: CGFloat(pot.baseX) * w, y: sag))
                                 path.addLine(to: CGPoint(x: px, y: py - potSize * 0.36))
                             }
                             .stroke(Color(red: 0.84, green: 0.70, blue: 0.42), lineWidth: isCompactH ? 2 : 2.8)
 
-                            DNPotView(kind: pot.kind, size: potSize, isTargeted: false)
+                            DNPotView(size: potSize)
                                 .rotationEffect(.degrees(swayDeg + vm.ropeJoltDegrees * (pot.slotIndex % 2 == 0 ? 1.0 : -1.0)))
                                 .position(x: px, y: py)
                         }
                     }
 
-                    // Hiệu ứng vỡ niêu đất (BỐP! + 18 mảnh sành rơi xuống mặt sân gạch nảy 2 nhịp loảng xoảng!)
+                    // Hiệu ứng vỡ niêu ("BỐP!" + 18 mảnh sành rơi xuống sân gạch nảy 2 nhịp "LOẢNG XOẢNG!")
                     ForEach(vm.activeBursts) { burst in
                         let bx = CGFloat(burst.x) * w
                         DNClayShatterFXView(
@@ -332,7 +386,7 @@ struct DNGameView: View {
                         .zIndex(11)
                     }
 
-                    // Hiệu ứng đập hụt niêu (xoáy gió & lời động viên)
+                    // Hiệu ứng đập hụt niêu
                     if let miss = vm.activeMiss {
                         let mx = CGFloat(miss.x) * w
                         DNMissWhooshFXView(scale: isCompactH ? 0.88 : 1.12)
@@ -341,7 +395,7 @@ struct DNGameView: View {
                             .zIndex(11)
                     }
 
-                    // Hiệu ứng vệt sáng lưỡi liềm khi vung gậy tre
+                    // Vệt sáng lưỡi liềm vung gậy tre
                     if let arc = vm.activeSwingArc {
                         let ax = CGFloat(arc.x) * w
                         DNSwingArcFXView(scale: isCompactH ? 0.85 : 1.15)
@@ -350,7 +404,7 @@ struct DNGameView: View {
                             .zIndex(9)
                     }
 
-                    // Hiệu ứng phần thưởng mới bật mở rực rỡ (Hào quang xoay + Quà Mới! + Pháo giấy)
+                    // Huy hiệu bật mở phần thưởng mới
                     if let reveal = vm.activeGiftReveal {
                         DNGiftRevealFXView(reveal: reveal, compact: isCompactH)
                             .id(reveal.id)
@@ -359,7 +413,29 @@ struct DNGameView: View {
                             .zIndex(14)
                     }
 
-                    // Cây gậy tre dài lướt & vung mượt 60/120fps chạm thẳng thân niêu (đã bỏ thước ngắm!)
+                    // Thông báo HỒI +1 MẠNG nổi bật khi đạt chuỗi 10!
+                    if vm.healBannerActive {
+                        HStack(spacing: 6) {
+                            Image(systemName: "heart.fill")
+                                .foregroundStyle(Color(red: 1.0, green: 0.30, blue: 0.32))
+                            Text("CHUỖI 10! TỰ HỒI +1 MẠNG!")
+                                .font(.system(size: isCompactH ? 13 : 17, weight: .black, design: .serif))
+                                .foregroundStyle(FolkTheme.brightGold)
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 8)
+                        .background(
+                            Capsule()
+                                .fill(FolkTheme.lacquerRed.opacity(0.96))
+                                .overlay(Capsule().strokeBorder(FolkTheme.brightGold, lineWidth: 2))
+                                .shadow(color: Color.black.opacity(0.55), radius: 10, y: 4)
+                        )
+                        .position(x: w * 0.5, y: h * 0.22)
+                        .transition(.scale(scale: 0.7).combined(with: .opacity))
+                        .zIndex(15)
+                    }
+
+                    // Cây gậy tre dài lướt & vung mượt 60/120fps chạm thẳng thân niêu
                     DNBambooStickView(length: stickLength, pose: stickPose)
                         .position(x: stickGripX, y: gripY - stickLength * 0.5)
                         .zIndex(8)
@@ -402,7 +478,6 @@ struct DNGameView: View {
                 .frame(width: 12, height: height)
                 .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color.black.opacity(0.35), lineWidth: 1))
 
-            // Cờ hội đỏ nhỏ trên đỉnh cột tre
             Circle()
                 .fill(FolkTheme.lacquerRed)
                 .frame(width: 18, height: 18)
@@ -411,13 +486,12 @@ struct DNGameView: View {
         }
     }
 
-    // MARK: - Bottom Bar (Feedback + Collected Folk Gifts + Big ĐẬP NIÊU Button)
+    // MARK: - Bottom Bar
 
     private func bottomControlBar(isCompactH: Bool) -> some View {
         let currentGifts = vm.state.activePlayer.collectedGifts
 
         return HStack(spacing: isCompactH ? 10 : 16) {
-            // Thông điệp cổ vũ & khay quà tuổi thơ đã đập được
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 8) {
                     Text(vm.feedbackHeadline)
@@ -471,7 +545,6 @@ struct DNGameView: View {
                     .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(FolkTheme.warmGold.opacity(0.55), lineWidth: 1.2))
             )
 
-            // Nút ĐẬP NIÊU! siêu to, rõ ràng cho bé dễ bấm
             Button {
                 vm.triggerSwing()
             } label: {
@@ -488,16 +561,77 @@ struct DNGameView: View {
                 .frame(minWidth: isCompactH ? 145 : 210, minHeight: isCompactH ? 44 : 56)
             }
             .buttonStyle(FolkActionButtonStyle(variant: .primaryRed))
-            .disabled(vm.isSwinging || vm.state.isFinished)
+            .disabled(vm.isSwinging || vm.state.isFinished || vm.state.awaitingSecondPlayerStart)
         }
     }
 }
 
-/// Bảng tổng kết rực rỡ 3 Ngôi Sao Vàng & Bộ Sưu Tập Quà Tuổi Thơ cuối ván!
+/// Bảng chuyển lượt giữa Người 1 -> Người 2 trong chế độ 2 Người (1 Phút).
+private struct DNSecondPlayerHandoffOverlay: View {
+    let player1: DNPlayerScore
+    let player2: DNPlayerScore
+    let onStartSecondPlayer: () -> Void
+
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.66)
+                .ignoresSafeArea()
+
+            VStack(spacing: 14) {
+                HStack(spacing: 8) {
+                    Image(systemName: "timer")
+                        .font(.system(size: 22, weight: .bold))
+                        .foregroundStyle(FolkTheme.lacquerRed)
+                    Text("HẾT 1 PHÚT LƯỢT \(player1.name.uppercased())!")
+                        .font(.system(size: 20, weight: .black, design: .serif))
+                        .foregroundStyle(FolkTheme.lacquerRed)
+                        .multilineTextAlignment(.center)
+                }
+
+                Text("\(player1.name) đạt \(player1.score) điểm (vỡ \(player1.smashedCount) niêu)!")
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundStyle(FolkTheme.inkBrown)
+
+                Text("Trao iPad cho \(player2.name) để bước vào 60 giây tranh tài nhé!")
+                    .font(.system(size: 13.5, weight: .medium))
+                    .foregroundStyle(FolkTheme.subtleInk)
+                    .multilineTextAlignment(.center)
+
+                Button {
+                    onStartSecondPlayer()
+                } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "play.fill")
+                        Text("BẮT ĐẦU 60 GIÂY CỦA \(player2.name.uppercased())!")
+                            .font(.system(size: 14.5, weight: .black, design: .serif))
+                    }
+                    .foregroundStyle(FolkTheme.brightGold)
+                    .padding(.horizontal, 22)
+                    .padding(.vertical, 12)
+                }
+                .buttonStyle(FolkActionButtonStyle(variant: .primaryRed))
+                .padding(.top, 4)
+            }
+            .padding(.horizontal, 26)
+            .padding(.vertical, 22)
+            .frame(maxWidth: 460)
+            .background(
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .fill(FolkTheme.parchmentGradient)
+                    .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(FolkTheme.goldBorderGradient, lineWidth: 3))
+                    .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(FolkTheme.lacquerRed.opacity(0.32), lineWidth: 1.2).padding(6))
+                    .shadow(color: Color.black.opacity(0.6), radius: 22, y: 10)
+            )
+            .padding(.horizontal, 20)
+        }
+    }
+}
+
+/// Bảng tổng kết 3 Ngôi Sao Vàng & Bộ Sưu Tập Quà Tuổi Thơ cuối ván!
 private struct DNFinishOverlayView: View {
     let state: DNMatchState
     let isNewBest: Bool
-    let bestSoloScore: Int
+    let bestScoreForRule: Int
     let onPlayAgain: () -> Void
     let onReturnToMenu: () -> Void
 
@@ -507,6 +641,11 @@ private struct DNFinishOverlayView: View {
                 .ignoresSafeArea()
 
             VStack(spacing: 12) {
+                Text("CHẾ ĐỘ \(state.mode.playRule.shortName.uppercased()) • \(state.mode.difficulty.displayName.uppercased())")
+                    .font(.system(size: 10.5, weight: .bold))
+                    .tracking(1.1)
+                    .foregroundStyle(FolkTheme.subtleInk)
+
                 if state.mode.isTwoPlayers {
                     let winnerText: String = {
                         if let idx = state.twoPlayerWinnerIndex {
@@ -536,7 +675,7 @@ private struct DNFinishOverlayView: View {
                                 Text("\(p.score) điểm")
                                     .font(.system(size: 22, weight: .black, design: .rounded))
                                     .foregroundStyle(FolkTheme.lacquerRed)
-                                Text("Vỡ \(p.smashedCount) niêu • \(p.collectedGifts.count) quà")
+                                Text("Vỡ \(p.smashedCount) niêu • Chuỗi x\(p.bestStreak)")
                                     .font(.system(size: 11.5, weight: .semibold))
                                     .foregroundStyle(FolkTheme.subtleInk)
                             }
@@ -556,7 +695,6 @@ private struct DNFinishOverlayView: View {
                 } else if let solo = state.players.first {
                     let stars = state.soloStarRating
 
-                    // 3 Ngôi Sao Vàng to đẹp khen bé!
                     HStack(spacing: 10) {
                         ForEach(1...3, id: \.self) { idx in
                             Image(systemName: idx <= stars ? "star.fill" : "star")
@@ -566,18 +704,18 @@ private struct DNFinishOverlayView: View {
                         }
                     }
 
-                    Text(stars == 3 ? "XUẤT SẮC QUÁ BÉ ƠI!" : (stars == 2 ? "GIỎI LẮM BÉ ƠI!" : "HOÀN THÀNH HỘI LÀNG!"))
+                    Text(stars == 3 ? "XUẤT SẮC QUÁ!" : (stars == 2 ? "GIỎI LẮM!" : "HOÀN THÀNH HỘI LÀNG!"))
                         .font(.system(size: 22, weight: .black, design: .serif))
                         .foregroundStyle(FolkTheme.lacquerRed)
 
                     HStack(spacing: 14) {
                         statBox(title: "TỔNG ĐIỂM", value: "\(solo.score)")
-                        statBox(title: "VỠ NIÊU", value: "\(solo.smashedCount)/\(state.totalTurns)")
+                        statBox(title: "VỠ NIÊU", value: "\(solo.smashedCount)")
                         statBox(title: "CHUỖI DÀI NHẤT", value: "x\(solo.bestStreak)")
                     }
 
                     if isNewBest {
-                        Text("KỶ LỤC ĐIỂM CAO MỚI! (\(bestSoloScore) điểm)")
+                        Text("KỶ LỤC MỚI (\(state.mode.playRule.shortName))! \(bestScoreForRule) điểm")
                             .font(.system(size: 12, weight: .black))
                             .foregroundStyle(FolkTheme.brightGold)
                             .padding(.horizontal, 12)
@@ -587,7 +725,7 @@ private struct DNFinishOverlayView: View {
 
                     if !solo.collectedGifts.isEmpty {
                         VStack(spacing: 5) {
-                            Text("QUÀ TUỔI THƠ ĐÃ ĐẬP ĐƯỢC (\(solo.collectedGifts.count))")
+                            Text("QUÀ TUỔI THƠ ĐÃ MỞ ĐƯỢC (\(solo.collectedGifts.count))")
                                 .font(.system(size: 10.5, weight: .bold))
                                 .foregroundStyle(FolkTheme.subtleInk)
 
@@ -644,7 +782,7 @@ private struct DNFinishOverlayView: View {
             }
             .padding(.horizontal, 24)
             .padding(.vertical, 18)
-            .frame(maxWidth: 490)
+            .frame(maxWidth: 495)
             .background(
                 RoundedRectangle(cornerRadius: 22, style: .continuous)
                     .fill(FolkTheme.parchmentGradient)

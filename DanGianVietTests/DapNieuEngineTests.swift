@@ -11,83 +11,111 @@ final class DapNieuEngineTests: XCTestCase {
         }
     }
 
-    func testEasyWaveHasNoStrawPotsAndIncludesGoldTreasurePot() {
+    func testThreeLivesModeDeductsLifeOnMissAndEndsAtZeroLives() {
         var rng = SeededRNG(state: 2026)
-        let wave = DNEngine.generateWave(difficulty: .easy, waveNumber: 1, using: &rng)
-        XCTAssertEqual(wave.count, DNDifficulty.easy.potsPerWave)
-        XCTAssertEqual(wave.filter { $0.kind == .straw }.count, 0, "Cấp Bé Tập Chơi không có niêu rơm")
-        XCTAssertGreaterThanOrEqual(wave.filter { $0.kind == .gold }.count, 1, "Mỗi đợt phải có ít nhất 1 Niêu Vàng")
-        XCTAssertTrue(wave.allSatisfy { $0.gift != nil && !$0.isBroken })
+        var state = DNEngine.newMatch(
+            mode: .solo(rule: .lives, difficulty: .easy, playerName: "Bé An"),
+            using: &rng
+        )
+        XCTAssertEqual(state.players[0].lives, 3)
+        XCTAssertFalse(state.isFinished)
+
+        // Đánh hụt 2 lần -> còn 1 mạng
+        for expectedLives in [2, 1] {
+            let out = DNEngine.performSwing(strikerX: 0.01, at: 0.0, state: &state)
+            XCTAssertEqual(out?.resultKind, .miss)
+            XCTAssertEqual(out?.lostLife, true)
+            XCTAssertEqual(state.players[0].lives, expectedLives)
+            XCTAssertFalse(state.isFinished)
+        }
+
+        // Đánh hụt lần thứ 3 -> còn 0 mạng -> kết thúc ván!
+        let finalMiss = DNEngine.performSwing(strikerX: 0.01, at: 0.0, state: &state)
+        XCTAssertEqual(finalMiss?.lostLife, true)
+        XCTAssertEqual(state.players[0].lives, 0)
+        XCTAssertTrue(state.isFinished)
     }
 
-    func testBullseyeHitAwardsPointsComboAndGift() {
-        var rng = SeededRNG(state: 777)
-        var state = DNEngine.newMatch(mode: .solo(difficulty: .easy, playerName: "Bé An"), using: &rng)
-        let firstPot = state.pots[0]
-        let exactX = firstPot.currentX(at: 0.0, difficulty: .easy)
+    func testTenConsecutiveHitsHealsOneLifeInLivesMode() {
+        var rng = SeededRNG(state: 7777)
+        var state = DNEngine.newMatch(
+            mode: .solo(rule: .lives, difficulty: .easy, playerName: "Bé"),
+            using: &rng
+        )
 
-        let out1 = DNEngine.performSwing(strikerX: exactX, at: 0.0, state: &state)
-        XCTAssertNotNil(out1)
-        XCTAssertEqual(out1?.hitPotId, firstPot.id)
-        XCTAssertEqual(out1?.pointsEarned, firstPot.kind.basePoints + 5, "Đập chuẩn tâm được thưởng +5 điểm")
-        XCTAssertEqual(out1?.newStreak, 1)
-        XCTAssertNotNil(out1?.unlockedGift)
-        XCTAssertEqual(state.players[0].smashedCount, 1)
-        XCTAssertEqual(state.turnsRemaining, state.totalTurns - 1)
+        // Hụt 1 phát để còn 2 mạng
+        _ = DNEngine.performSwing(strikerX: 0.01, at: 0.0, state: &state)
+        XCTAssertEqual(state.players[0].lives, 2)
 
-        // Đập trúng niêu thứ 2 liên tiếp -> thưởng Combo x2 (+5) + Bullseye (+5)
-        let secondPot = state.pots[1]
-        let exactX2 = secondPot.currentX(at: 0.0, difficulty: .easy)
-        let out2 = DNEngine.performSwing(strikerX: exactX2, at: 0.0, state: &state)
-        XCTAssertEqual(out2?.newStreak, 2)
-        XCTAssertEqual(out2?.pointsEarned, secondPot.kind.basePoints + 5 + 5)
-        XCTAssertEqual(state.players[0].bestStreak, 2)
+        // Đập trúng liên tiếp 10 niêu (tự lên đợt mới khi hết niêu)
+        var healedOnTenth = false
+        for hitIdx in 1...10 {
+            if let pot = state.pots.first(where: { !$0.isBroken }) {
+                let px = pot.currentX(at: 0.0, difficulty: .easy)
+                let out = DNEngine.performSwing(strikerX: px, at: 0.0, state: &state)
+                XCTAssertEqual(out?.newStreak, hitIdx)
+                if hitIdx == 10 {
+                    healedOnTenth = out?.healedLife ?? false
+                }
+                if out?.waveCleared == true {
+                    DNEngine.advanceToNextWave(state: &state, using: &rng)
+                }
+            }
+        }
+
+        XCTAssertTrue(healedOnTenth, "Đập trúng liên tiếp 10 niêu phải tự hồi lại 1 mạng")
+        XCTAssertEqual(state.players[0].lives, 3, "Mạng phải hồi từ 2 lên 3")
     }
 
-    func testStrawPotAndMissDoNotDeductPoints() {
+    func testTimed60sModeAllowsUnlimitedMissesAndSupportsTwoPlayerHandoff() {
+        var rng = SeededRNG(state: 5555)
+        var state = DNEngine.newMatch(
+            mode: .twoPlayers(rule: .timed60s, difficulty: .medium, player1Name: "Bé", player2Name: "Ba"),
+            using: &rng
+        )
+        XCTAssertEqual(state.timeRemainingSeconds, 60.0)
+        XCTAssertEqual(state.activePlayerIndex, 0)
+
+        // Đập hụt 5 lần liên tiếp trong chế độ 1 Phút -> KHÔNG mất mạng, KHÔNG kết thúc!
+        for _ in 0..<5 {
+            let out = DNEngine.performSwing(strikerX: 0.01, at: 0.0, state: &state)
+            XCTAssertEqual(out?.resultKind, .miss)
+            XCTAssertEqual(out?.lostLife, false)
+            XCTAssertEqual(state.players[0].lives, 3)
+            XCTAssertFalse(state.isFinished)
+        }
+
+        // Hết 60 giây lượt Người 1 -> chuyển sang màn hình chờ Người 2
+        DNEngine.completeTimedRound(state: &state)
+        XCTAssertTrue(state.awaitingSecondPlayerStart)
+        XCTAssertFalse(state.isFinished)
+
+        // Bắt đầu 60 giây lượt Người 2
+        DNEngine.startSecondPlayerTimedRound(state: &state, using: &rng)
+        XCTAssertFalse(state.awaitingSecondPlayerStart)
+        XCTAssertEqual(state.activePlayerIndex, 1)
+        XCTAssertEqual(state.timeRemainingSeconds, 60.0)
+
+        // Hết 60 giây lượt Người 2 -> kết thúc trận đấu!
+        DNEngine.completeTimedRound(state: &state)
+        XCTAssertTrue(state.isFinished)
+    }
+
+    func testMysteryStrawPotDoesNotDeductLife() {
         var rng = SeededRNG(state: 4242)
-        var state = DNEngine.newMatch(mode: .solo(difficulty: .medium, playerName: "Bé"), using: &rng)
+        var state = DNEngine.newMatch(
+            mode: .solo(rule: .lives, difficulty: .medium, playerName: "Bé"),
+            using: &rng
+        )
         guard let strawPot = state.pots.first(where: { $0.kind == .straw }) else {
-            XCTFail("Cấp Hội Xuân phải có 1 niêu rơm")
+            XCTFail("Cấp Hội Xuân phải có 1 niêu rơm bí mật")
             return
         }
 
         let sx = strawPot.currentX(at: 0.0, difficulty: .medium)
-        let strawOut = DNEngine.performSwing(strikerX: sx, at: 0.0, state: &state)
-        XCTAssertEqual(strawOut?.resultKind, .strawDummy)
-        XCTAssertEqual(strawOut?.pointsEarned, 0)
-        XCTAssertEqual(state.players[0].score, 0, "Đập niêu rơm không trừ điểm bé")
-
-        // Đập lệch xa hoàn toàn -> miss
-        let missOut = DNEngine.performSwing(strikerX: 0.01, at: 0.0, state: &state)
-        XCTAssertEqual(missOut?.resultKind, .miss)
-        XCTAssertEqual(missOut?.pointsEarned, 0)
-        XCTAssertEqual(state.players[0].score, 0)
-    }
-
-    func testWaveClearsWhenAllRewardPotsBrokenAndTwoPlayersAlternateTurns() {
-        var rng = SeededRNG(state: 9999)
-        var state = DNEngine.newMatch(
-            mode: .twoPlayers(difficulty: .easy, player1Name: "Bé", player2Name: "Ba"),
-            using: &rng
-        )
-        XCTAssertEqual(state.activePlayerIndex, 0)
-        XCTAssertEqual(state.totalTurns, 12)
-
-        var sawWaveClear = false
-        for i in 0..<state.pots.count {
-            let expectedPlayer = i % 2
-            XCTAssertEqual(state.activePlayerIndex, expectedPlayer, "Hai người chơi phải luân phiên từng lượt")
-            let potX = state.pots[i].currentX(at: 0.0, difficulty: .easy)
-            let out = DNEngine.performSwing(strikerX: potX, at: 0.0, state: &state)
-            if i == state.pots.count - 1 {
-                sawWaveClear = out?.waveCleared ?? false
-            }
-        }
-        XCTAssertTrue(sawWaveClear, "Khi vỡ hết niêu quà của đợt hiện tại phải báo waveCleared = true")
-
-        DNEngine.advanceToNextWave(state: &state, using: &rng)
-        XCTAssertEqual(state.waveNumber, 2)
-        XCTAssertTrue(state.pots.allSatisfy { !$0.isBroken })
+        let out = DNEngine.performSwing(strikerX: sx, at: 0.0, state: &state)
+        XCTAssertEqual(out?.resultKind, .strawDummy)
+        XCTAssertEqual(out?.lostLife, false)
+        XCTAssertEqual(state.players[0].lives, 3, "Đập trúng niêu rơm bí mật không bị mất mạng")
     }
 }

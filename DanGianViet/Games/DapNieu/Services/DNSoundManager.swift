@@ -26,6 +26,7 @@ final class DNSoundManager {
         case goldHit
         case bullseyeOrCombo
         case newGift
+        case healLife
         case strawDummy
         case missEncourage
         case victoryThreeStar
@@ -78,6 +79,11 @@ final class DNSoundManager {
             "Thêm món quà tuổi thơ mới nè!",
             "Quà mới siêu dễ thương luôn!",
             "Sưu tầm thêm quà hội làng rồi!"
+        ],
+        .healLife: [
+            "Tuyệt vời! Trúng mười niêu liên tiếp, hồi lại một mạng rồi!",
+            "Quá tài luôn! Cộng thêm một trái tim nữa nè!",
+            "Đỉnh cao! Tự hồi thêm một mạng rồi đó!"
         ],
         .strawDummy: [
             "Ủa, toàn rơm không à!",
