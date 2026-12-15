@@ -108,7 +108,8 @@ enum LTRhymes {
         return vietnameseReading(for: number)
     }
 
-    /// Đọc chuẩn tiếng Việt các số 1...90 (ví dụ: 21 -> "hai mươi mốt", 25 -> "hai mươi lăm").
+    /// Đọc ngắn gọn chuẩn Lô Tô Việt Nam cho các số 1...90
+    /// (ví dụ: 17 -> "mười bảy", 21 -> "hai mốt", 48 -> "bốn tám", 55 -> "năm lăm", 90 -> "chín mươi").
     static func vietnameseReading(for number: Int) -> String {
         let units = ["không", "một", "hai", "ba", "bốn", "năm", "sáu", "bảy", "tám", "chín"]
         guard number >= 1 && number <= 90 else { return "\(number)" }
@@ -126,10 +127,10 @@ enum LTRhymes {
         } else {
             switch ones {
             case 0: return "\(units[tens]) mươi"
-            case 1: return "\(units[tens]) mươi mốt"
-            case 4: return "\(units[tens]) mươi tư"
-            case 5: return "\(units[tens]) mươi lăm"
-            default: return "\(units[tens]) mươi \(units[ones])"
+            case 1: return "\(units[tens]) mốt"
+            case 4: return "\(units[tens]) tư"
+            case 5: return "\(units[tens]) lăm"
+            default: return "\(units[tens]) \(units[ones])"
             }
         }
     }

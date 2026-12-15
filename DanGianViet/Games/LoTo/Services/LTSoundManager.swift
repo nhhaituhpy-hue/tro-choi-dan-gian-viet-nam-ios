@@ -2,7 +2,7 @@ import AVFoundation
 import Foundation
 import UIKit
 
-/// Hiệu ứng âm thanh & giọng hô Lô Tô tiếng Việt (`AVSpeechSynthesizer` `vi-VN`),
+/// Hiệu ứng âm thanh & giọng nữ trẻ hô Lô Tô ngắn gọn (`voice_lt_01.mp3`...`voice_lt_90.mp3`),
 /// dùng chung 4 bản hòa tấu Sáo Trúc với Sảnh Dân Gian Việt.
 @MainActor
 final class LTSoundManager {
@@ -32,7 +32,11 @@ final class LTSoundManager {
     }
 
     private var sfxDataCache: [SFX: Data] = [:]
+    private var numberVoiceCache: [Int: Data] = [:]
+    private var kinhVoiceData: Data?
+    private var dongKinhVoiceData: Data?
     private var activePlayers: [AVAudioPlayer] = []
+    private var voicePlayer: AVAudioPlayer?
     private let speechSynthesizer = AVSpeechSynthesizer()
 
     private init() {
@@ -50,6 +54,8 @@ final class LTSoundManager {
     }
 
     func stopVoices() {
+        voicePlayer?.stop()
+        voicePlayer = nil
         if speechSynthesizer.isSpeaking || speechSynthesizer.isPaused {
             speechSynthesizer.stopSpeaking(at: .immediate)
         }
@@ -70,37 +76,61 @@ final class LTSoundManager {
         }
     }
 
-    /// Đọc hô con số vừa bốc bằng giọng tiếng Việt (`vi-VN`), tự ngắt câu cũ nếu bốc nhanh.
+    /// Hô ngắn gọn con số vừa bốc bằng giọng nữ trẻ MP3 (`17` -> "mười bảy", `48` -> "bốn tám"),
+    /// hoặc đọc cả câu rao dân gian nếu người dùng bật tùy chọn trong Cài đặt.
     func speakNumber(_ number: Int) {
         guard isEnabled && isVoiceEnabled else { return }
         stopVoices()
+
+        if !speakRhymesEnabled, let data = numberVoiceCache[number] {
+            playVoiceData(data, volume: 0.96, rate: 1.09)
+            return
+        }
+
         let text = LTRhymes.spokenPhrase(for: number, includeRhyme: speakRhymesEnabled)
-        speakText(text, rate: speakRhymesEnabled ? 0.50 : 0.48)
+        speakFallbackText(text, rate: 0.52)
     }
 
-    /// Hô chúc mừng khi có người "Kinh!" thắng ván.
+    /// Hô chúc mừng bằng giọng nữ trẻ khi có người "Kinh!" thắng ván.
     func speakKinhAnnouncement(winnerNames: [String]) {
         guard isEnabled && isVoiceEnabled else { return }
         stopVoices()
-        HubFluteBGMPlayer.shared.duck(duration: 2.8)
-        let announcement: String
-        if winnerNames.count == 1, let name = winnerNames.first {
-            announcement = "Kinh rồi! Chúc mừng \(name) thắng ván!"
-        } else if winnerNames.count > 1 {
-            announcement = "Đồng Kinh rồi! Chúc mừng \(winnerNames.joined(separator: " và "))!"
-        } else {
-            announcement = "Kinh rồi! Chúc mừng chiến thắng!"
+        HubFluteBGMPlayer.shared.duck(duration: 2.6)
+
+        if winnerNames.count > 1, let data = dongKinhVoiceData {
+            playVoiceData(data, volume: 0.96, rate: 1.08)
+            return
         }
-        speakText(announcement, rate: 0.49)
+        if let data = kinhVoiceData {
+            playVoiceData(data, volume: 0.96, rate: 1.08)
+            return
+        }
+
+        let announcement = winnerNames.count > 1 ? "Đồng kinh rồi!" : "Kinh rồi! Chúc mừng chiến thắng!"
+        speakFallbackText(announcement, rate: 0.52)
     }
 
-    private func speakText(_ text: String, rate: Float) {
-        let utterance = AVSpeechUtterance(string: text)
-        if let viVoice = AVSpeechSynthesisVoice(language: "vi-VN") {
-            utterance.voice = viVoice
+    private func playVoiceData(_ data: Data, volume: Float, rate: Float) {
+        do {
+            let player = try AVAudioPlayer(data: data)
+            player.enableRate = true
+            player.rate = rate
+            player.volume = volume
+            player.prepareToPlay()
+            player.play()
+            voicePlayer = player
+        } catch {
+            voicePlayer = nil
         }
+    }
+
+    private func speakFallbackText(_ text: String, rate: Float) {
+        let utterance = AVSpeechUtterance(string: text)
+        let viVoices = AVSpeechSynthesisVoice.speechVoices().filter { $0.language.lowercased().hasPrefix("vi") }
+        let femaleVoice = viVoices.first { $0.gender == .female } ?? AVSpeechSynthesisVoice(language: "vi-VN")
+        utterance.voice = femaleVoice
         utterance.rate = rate
-        utterance.pitchMultiplier = 1.04
+        utterance.pitchMultiplier = 1.22
         utterance.volume = 0.95
         speechSynthesizer.speak(utterance)
     }
@@ -111,6 +141,19 @@ final class LTSoundManager {
                let data = try? Data(contentsOf: url) {
                 sfxDataCache[sfx] = data
             }
+        }
+        for n in 1...90 {
+            let name = String(format: "voice_lt_%02d", n)
+            if let url = locateSound(named: name, ext: "mp3"),
+               let data = try? Data(contentsOf: url) {
+                numberVoiceCache[n] = data
+            }
+        }
+        if let url = locateSound(named: "voice_lt_kinh", ext: "mp3") {
+            kinhVoiceData = try? Data(contentsOf: url)
+        }
+        if let url = locateSound(named: "voice_lt_dong_kinh", ext: "mp3") {
+            dongKinhVoiceData = try? Data(contentsOf: url)
         }
     }
 

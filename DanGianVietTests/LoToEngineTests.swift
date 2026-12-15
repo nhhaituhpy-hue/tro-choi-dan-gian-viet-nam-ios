@@ -143,8 +143,10 @@ final class LoToEngineTests: XCTestCase {
         }
         XCTAssertEqual(LTRhymes.vietnameseReading(for: 1), "một")
         XCTAssertEqual(LTRhymes.vietnameseReading(for: 15), "mười lăm")
-        XCTAssertEqual(LTRhymes.vietnameseReading(for: 21), "hai mươi mốt")
-        XCTAssertEqual(LTRhymes.vietnameseReading(for: 55), "năm mươi lăm")
+        XCTAssertEqual(LTRhymes.vietnameseReading(for: 17), "mười bảy")
+        XCTAssertEqual(LTRhymes.vietnameseReading(for: 21), "hai mốt")
+        XCTAssertEqual(LTRhymes.vietnameseReading(for: 48), "bốn tám")
+        XCTAssertEqual(LTRhymes.vietnameseReading(for: 55), "năm lăm")
         XCTAssertEqual(LTRhymes.vietnameseReading(for: 90), "chín mươi")
     }
 }
