@@ -189,49 +189,70 @@ struct DNPotView: View {
     }
 }
 
-/// 4 pha vung gậy tre vật lý: Chờ -> Lấy đà -> Chạm niêu ("BỐP!") -> Vung qua.
-enum DNStickSwingPhase: Equatable {
-    case ready
-    case windup
-    case impact
-    case followThrough
+/// Tính toán đường cong vung gậy tre liên tục chuẩn 60/120fps (C∞ mượt mà, KHÔNG khựng tại điểm chạm niêu!).
+enum DNStickSwingMotion {
+    static let windupDuration: Double = 0.08
+    static let strikeFollowDuration: Double = 0.26
+    static let returnDuration: Double = 0.26
+    static let totalDuration: Double = windupDuration + strikeFollowDuration + returnDuration // 0.60s
+
+    /// Đúng khoảnh khắc đầu gậy lướt qua góc -14° (chạm TRỰC DIỆN thân niêu đất ở vận tốc tối đa!).
+    static let impactTimestamp: Double = 0.235
+
+    struct Pose {
+        let angleDegrees: Double
+        let verticalOffsetRatio: CGFloat
+        let ribbonTrailingDegrees: Double
+    }
+
+    static func evaluate(elapsed t: Double?) -> Pose {
+        guard let t, t >= 0, t < totalDuration else {
+            return Pose(angleDegrees: 26.0, verticalOffsetRatio: 0.0, ribbonTrailingDegrees: 14.0)
+        }
+
+        // Pha 1 (0.00s -> 0.08s): Lấy đà mượt mà (+26° -> +38°)
+        if t < windupDuration {
+            let u = t / windupDuration
+            let e = 0.5 * (1.0 - cos(Double.pi * u))
+            return Pose(
+                angleDegrees: 26.0 + 12.0 * e,
+                verticalOffsetRatio: CGFloat(0.025 * e),
+                ribbonTrailingDegrees: 14.0 - 12.0 * e
+            )
+        }
+
+        // Pha 2 (0.08s -> 0.34s): Một đường cong vung liên tục xuyên thẳng qua thân niêu (-14° lúc 0.235s) tới -42°!
+        let t2 = t - windupDuration
+        if t2 < strikeFollowDuration {
+            let u = t2 / strikeFollowDuration
+            let e = 0.5 * (1.0 - cos(Double.pi * u))
+            let speedFactor = sin(Double.pi * u) // đạt đỉnh đúng lúc chạm niêu!
+            return Pose(
+                angleDegrees: 38.0 - 80.0 * e,
+                verticalOffsetRatio: CGFloat(0.025 - 0.065 * speedFactor),
+                ribbonTrailingDegrees: 14.0 + 48.0 * speedFactor
+            )
+        }
+
+        // Pha 3 (0.34s -> 0.60s): Thu gậy êm ái về tư thế chuẩn bị (-42° -> +26°)
+        let t3 = t2 - strikeFollowDuration
+        let u = min(1.0, t3 / returnDuration)
+        let e = 0.5 * (1.0 - cos(Double.pi * u))
+        return Pose(
+            angleDegrees: -42.0 + 68.0 * e,
+            verticalOffsetRatio: CGFloat(0.025 * (1.0 - e)),
+            ribbonTrailingDegrees: 14.0 - 10.0 * sin(Double.pi * u)
+        )
+    }
 }
 
-/// Cây gậy tre cột nơ đỏ xoay từ tay cầm phía dưới sao cho đầu gậy đập TRỰC DIỆN vào thân niêu đất!
+/// Cây gậy tre cột nơ đỏ nhận góc xoay trực tiếp từng khung hình từ TimelineView (60/120fps siêu mượt, không giật!).
 struct DNBambooStickView: View {
     let length: CGFloat
-    let phase: DNStickSwingPhase
-
-    private var rotationDegrees: Double {
-        switch phase {
-        case .ready: return 26
-        case .windup: return 40
-        case .impact: return -14
-        case .followThrough: return -40
-        }
-    }
-
-    private var verticalShift: CGFloat {
-        switch phase {
-        case .ready: return 0
-        case .windup: return length * 0.04
-        case .impact: return -length * 0.03
-        case .followThrough: return -length * 0.05
-        }
-    }
-
-    private var swingAnimation: Animation {
-        switch phase {
-        case .ready: return .easeOut(duration: 0.22)
-        case .windup: return .easeOut(duration: 0.055)
-        case .impact: return .easeIn(duration: 0.075)
-        case .followThrough: return .easeOut(duration: 0.16)
-        }
-    }
+    let pose: DNStickSwingMotion.Pose
 
     var body: some View {
         let stickWidth = max(11, min(20, length * 0.068))
-        let isFast = (phase == .impact || phase == .followThrough)
 
         ZStack(alignment: .top) {
             // Thân gậy tre dài chạm tới thân niêu, có các đốt tre tự nhiên
@@ -273,18 +294,18 @@ struct DNBambooStickView: View {
                 )
                 .offset(y: length * 0.82)
 
-            // Hai dải ruy-băng đỏ phấp phới gần đầu gậy theo lực vung
+            // Hai dải ruy-băng đỏ phấp phới mượt theo vận tốc đầu gậy
             HStack(spacing: 2) {
                 Capsule()
                     .fill(FolkTheme.lacquerRed)
                     .frame(width: max(4.5, stickWidth * 0.34), height: max(18, length * 0.11))
-                    .rotationEffect(.degrees(isFast ? 46 : 16), anchor: .top)
+                    .rotationEffect(.degrees(pose.ribbonTrailingDegrees), anchor: .top)
                 Capsule()
                     .fill(FolkTheme.emberRed)
                     .frame(width: max(4.5, stickWidth * 0.34), height: max(14, length * 0.09))
-                    .rotationEffect(.degrees(isFast ? 62 : -14), anchor: .top)
+                    .rotationEffect(.degrees(pose.ribbonTrailingDegrees * 1.25 - 12.0), anchor: .top)
             }
-            .offset(x: isFast ? 8 : 2, y: length * 0.12)
+            .offset(x: 4, y: length * 0.12)
 
             // Nút nơ đỏ vàng hội làng cột gần đầu gậy
             Circle()
@@ -293,9 +314,8 @@ struct DNBambooStickView: View {
                 .overlay(Circle().strokeBorder(FolkTheme.brightGold, lineWidth: 1.6))
                 .offset(y: length * 0.08)
         }
-        .rotationEffect(.degrees(rotationDegrees), anchor: .bottom)
-        .offset(y: verticalShift)
-        .animation(swingAnimation, value: phase)
+        .rotationEffect(.degrees(pose.angleDegrees), anchor: .bottom)
+        .offset(y: length * pose.verticalOffsetRatio)
     }
 }
 

@@ -261,122 +261,112 @@ struct DNGameView: View {
             let groundDistance = max(95, floorY - potCenterY)
             let potSize = max(50, min(isCompactH ? 74 : 112, min(w * 0.125, h * 0.34)))
             let gripY = h * 0.95
-            // Chiều dài gậy tre tính chính xác theo hình học để lúc vung (.impact ở -14°) đầu gậy chạm ĐÚNG thân niêu!
+            // Chiều dài gậy tre tính chính xác theo hình học để lúc vung qua -14° đầu gậy chạm ĐÚNG thân niêu!
             let stickLength = max(92, (gripY - potCenterY) * 1.05)
-            let strikerScreenX = CGFloat(vm.strikerX) * w
-            let stickGripX = strikerScreenX + stickLength * 0.242
 
-            ZStack {
-                // Cột tre trái & phải giữ dây hội làng
-                bambooPole(height: h * 0.88)
-                    .position(x: poleInset, y: h * 0.52)
-                bambooPole(height: h * 0.88)
-                    .position(x: w - poleInset, y: h * 0.52)
+            TimelineView(.animation(paused: vm.state.isFinished && vm.activeBursts.isEmpty && vm.activeMiss == nil)) { timeline in
+                let now = timeline.date
+                let elapsed = vm.elapsedTime(at: now)
+                let strikerNormX = vm.strikerX(at: now)
+                let strikerScreenX = CGFloat(strikerNormX) * w
+                let stickGripX = strikerScreenX + stickLength * 0.242
+                let stickPose = vm.stickPose(at: now)
 
-                // Dây thừng ngang căng giữa 2 cột tre (hơi võng nhẹ tự nhiên)
-                Path { path in
-                    path.move(to: CGPoint(x: poleInset, y: ropeY))
-                    path.addQuadCurve(
-                        to: CGPoint(x: w - poleInset, y: ropeY),
-                        control: CGPoint(x: w * 0.5, y: ropeY + h * 0.055)
-                    )
-                }
-                .stroke(
-                    LinearGradient(
-                        colors: [Color(red: 0.72, green: 0.54, blue: 0.26), Color(red: 0.90, green: 0.74, blue: 0.40), Color(red: 0.72, green: 0.54, blue: 0.26)],
-                        startPoint: .leading,
-                        endPoint: .trailing
-                    ),
-                    style: StrokeStyle(lineWidth: isCompactH ? 4 : 6, lineCap: .round)
-                )
-                .shadow(color: Color.black.opacity(0.4), radius: 3, y: 2)
-
-                // Đường ngắm mờ tinh tế giúp bé căn chuẩn theo phương thẳng đứng
-                Path { path in
-                    path.move(to: CGPoint(x: strikerScreenX, y: ropeY + h * 0.04))
-                    path.addLine(to: CGPoint(x: strikerScreenX, y: h * 0.92))
-                }
-                .stroke(FolkTheme.brightGold.opacity(0.32), style: StrokeStyle(lineWidth: 2, dash: [6, 5]))
-
-                // Các niêu đất đang treo đung đưa trên dây
-                ForEach(vm.state.pots) { pot in
-                    if !pot.isBroken {
-                        let normX = pot.currentX(at: vm.elapsedTime, difficulty: diff)
-                        let px = CGFloat(normX) * w
-                        let sag = ropeSagY(normX: normX, ropeY: ropeY, maxSag: h * 0.028)
-                        let py = sag + baseDrop * CGFloat(pot.ropeDropFactor)
-                        let isAligned = abs(vm.strikerX - normX) <= diff.hitRadius
-                        let swayDeg = pot.swayDegrees(at: vm.elapsedTime, difficulty: diff)
-
-                        // Sợi dây nhỏ treo niêu
-                        Path { path in
-                            path.move(to: CGPoint(x: CGFloat(pot.baseX) * w, y: sag))
-                            path.addLine(to: CGPoint(x: px, y: py - potSize * 0.36))
-                        }
-                        .stroke(Color(red: 0.84, green: 0.70, blue: 0.42), lineWidth: isCompactH ? 2 : 2.8)
-
-                        DNPotView(kind: pot.kind, size: potSize, isTargeted: isAligned)
-                            .rotationEffect(.degrees(swayDeg + vm.ropeJoltDegrees * (pot.slotIndex % 2 == 0 ? 1.0 : -1.0)))
-                            .position(x: px, y: py)
-                    }
-                }
-
-                // Hiệu ứng vỡ niêu đất (BỐP! + 18 mảnh sành rơi xuống mặt sân gạch nảy 2 nhịp loảng xoảng!)
-                ForEach(vm.activeBursts) { burst in
-                    let bx = CGFloat(burst.x) * w
-                    DNClayShatterFXView(
-                        burst: burst,
-                        groundDistance: groundDistance,
-                        scale: isCompactH ? 0.86 : 1.16
-                    )
-                    .id(burst.id)
-                    .position(x: bx, y: potCenterY)
-                    .zIndex(11)
-                }
-
-                // Hiệu ứng đập hụt niêu (xoáy gió & lời động viên)
-                if let miss = vm.activeMiss {
-                    let mx = CGFloat(miss.x) * w
-                    DNMissWhooshFXView(scale: isCompactH ? 0.88 : 1.12)
-                        .id(miss.id)
-                        .position(x: mx, y: potCenterY)
-                        .zIndex(11)
-                }
-
-                // Hiệu ứng vệt sáng lưỡi liềm khi vung gậy tre
-                if let arc = vm.activeSwingArc {
-                    let ax = CGFloat(arc.x) * w
-                    DNSwingArcFXView(scale: isCompactH ? 0.85 : 1.15)
-                        .id(arc.id)
-                        .position(x: ax, y: potCenterY + potSize * 0.18)
-                        .zIndex(9)
-                }
-
-                // Hiệu ứng phần thưởng mới bật mở rực rỡ (Hào quang xoay + Quà Mới! + Pháo giấy)
-                if let reveal = vm.activeGiftReveal {
-                    DNGiftRevealFXView(reveal: reveal, compact: isCompactH)
-                        .id(reveal.id)
-                        .position(x: w * 0.5, y: h * 0.44)
-                        .transition(.scale(scale: 0.7).combined(with: .opacity))
-                        .zIndex(14)
-                }
-
-                // Vòng sáng điểm ngắm & Cây gậy tre dài chạm đúng thân niêu khi vung!
                 ZStack {
-                    // Điểm ngắm hoa mai vàng ở tầm niêu
-                    Circle()
-                        .strokeBorder(FolkTheme.brightGold.opacity(0.85), lineWidth: 2.2)
-                        .background(Circle().fill(FolkTheme.lacquerRed.opacity(0.22)))
-                        .frame(width: isCompactH ? 22 : 30, height: isCompactH ? 22 : 30)
-                        .position(x: strikerScreenX, y: potCenterY)
+                    // Cột tre trái & phải giữ dây hội làng
+                    bambooPole(height: h * 0.88)
+                        .position(x: poleInset, y: h * 0.52)
+                    bambooPole(height: h * 0.88)
+                        .position(x: w - poleInset, y: h * 0.52)
 
-                    DNBambooStickView(length: stickLength, phase: vm.swingPhase)
+                    // Dây thừng ngang căng giữa 2 cột tre (hơi võng nhẹ tự nhiên)
+                    Path { path in
+                        path.move(to: CGPoint(x: poleInset, y: ropeY))
+                        path.addQuadCurve(
+                            to: CGPoint(x: w - poleInset, y: ropeY),
+                            control: CGPoint(x: w * 0.5, y: ropeY + h * 0.055)
+                        )
+                    }
+                    .stroke(
+                        LinearGradient(
+                            colors: [Color(red: 0.72, green: 0.54, blue: 0.26), Color(red: 0.90, green: 0.74, blue: 0.40), Color(red: 0.72, green: 0.54, blue: 0.26)],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        ),
+                        style: StrokeStyle(lineWidth: isCompactH ? 4 : 6, lineCap: .round)
+                    )
+                    .shadow(color: Color.black.opacity(0.4), radius: 3, y: 2)
+
+                    // Các niêu đất đang treo đung đưa mượt 60/120fps trên dây (không có thước ngắm hay vòng báo giúp bé tự canh thú vị hơn!)
+                    ForEach(vm.state.pots) { pot in
+                        if !pot.isBroken {
+                            let normX = pot.currentX(at: elapsed, difficulty: diff)
+                            let px = CGFloat(normX) * w
+                            let sag = ropeSagY(normX: normX, ropeY: ropeY, maxSag: h * 0.028)
+                            let py = sag + baseDrop * CGFloat(pot.ropeDropFactor)
+                            let swayDeg = pot.swayDegrees(at: elapsed, difficulty: diff)
+
+                            // Sợi dây nhỏ treo niêu
+                            Path { path in
+                                path.move(to: CGPoint(x: CGFloat(pot.baseX) * w, y: sag))
+                                path.addLine(to: CGPoint(x: px, y: py - potSize * 0.36))
+                            }
+                            .stroke(Color(red: 0.84, green: 0.70, blue: 0.42), lineWidth: isCompactH ? 2 : 2.8)
+
+                            DNPotView(kind: pot.kind, size: potSize, isTargeted: false)
+                                .rotationEffect(.degrees(swayDeg + vm.ropeJoltDegrees * (pot.slotIndex % 2 == 0 ? 1.0 : -1.0)))
+                                .position(x: px, y: py)
+                        }
+                    }
+
+                    // Hiệu ứng vỡ niêu đất (BỐP! + 18 mảnh sành rơi xuống mặt sân gạch nảy 2 nhịp loảng xoảng!)
+                    ForEach(vm.activeBursts) { burst in
+                        let bx = CGFloat(burst.x) * w
+                        DNClayShatterFXView(
+                            burst: burst,
+                            groundDistance: groundDistance,
+                            scale: isCompactH ? 0.86 : 1.16
+                        )
+                        .id(burst.id)
+                        .position(x: bx, y: potCenterY)
+                        .zIndex(11)
+                    }
+
+                    // Hiệu ứng đập hụt niêu (xoáy gió & lời động viên)
+                    if let miss = vm.activeMiss {
+                        let mx = CGFloat(miss.x) * w
+                        DNMissWhooshFXView(scale: isCompactH ? 0.88 : 1.12)
+                            .id(miss.id)
+                            .position(x: mx, y: potCenterY)
+                            .zIndex(11)
+                    }
+
+                    // Hiệu ứng vệt sáng lưỡi liềm khi vung gậy tre
+                    if let arc = vm.activeSwingArc {
+                        let ax = CGFloat(arc.x) * w
+                        DNSwingArcFXView(scale: isCompactH ? 0.85 : 1.15)
+                            .id(arc.id)
+                            .position(x: ax, y: potCenterY + potSize * 0.18)
+                            .zIndex(9)
+                    }
+
+                    // Hiệu ứng phần thưởng mới bật mở rực rỡ (Hào quang xoay + Quà Mới! + Pháo giấy)
+                    if let reveal = vm.activeGiftReveal {
+                        DNGiftRevealFXView(reveal: reveal, compact: isCompactH)
+                            .id(reveal.id)
+                            .position(x: w * 0.5, y: h * 0.44)
+                            .transition(.scale(scale: 0.7).combined(with: .opacity))
+                            .zIndex(14)
+                    }
+
+                    // Cây gậy tre dài lướt & vung mượt 60/120fps chạm thẳng thân niêu (đã bỏ thước ngắm!)
+                    DNBambooStickView(length: stickLength, pose: stickPose)
                         .position(x: stickGripX, y: gripY - stickLength * 0.5)
+                        .zIndex(8)
                 }
-                .zIndex(8)
+                .offset(vm.stageShakeOffset)
+                .frame(width: w, height: h)
             }
-            .offset(vm.stageShakeOffset)
-            .frame(width: w, height: h)
             .contentShape(Rectangle())
             .onTapGesture {
                 vm.triggerSwing()

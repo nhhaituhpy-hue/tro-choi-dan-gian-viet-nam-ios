@@ -14,7 +14,7 @@ struct DNRulesGuideView: View {
                         items: [
                             "Những chiếc niêu đất treo đung đưa trên dây tre giữa sân đình hội làng.",
                             "Cây gậy tre có nơ đỏ sẽ tự di chuyển qua lại phía dưới dây treo niêu.",
-                            "Khi thấy đầu gậy và vòng sáng khớp đúng chiếc niêu muốn đập, bé chỉ cần CHẠM MÀN HÌNH (hoặc bấm nút ĐẬP NIÊU!) để vung gậy!"
+                            "Khi thấy cây gậy tre lướt tới đúng chiếc niêu muốn đập, bé chỉ cần CHẠM MÀN HÌNH (hoặc bấm nút ĐẬP NIÊU!) để vung gậy!"
                         ]
                     )
 

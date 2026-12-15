@@ -33,20 +33,16 @@ struct DNGiftRevealEffect: Identifiable, Equatable {
     let isNewGift: Bool
 }
 
-/// Bộ điều phối vòng lặp chuyển động 60fps & toàn bộ hiệu ứng vung gậy chạm niêu "BỐP!",
-/// vỡ vụn rơi xuống mặt sân nảy "loảng xoảng", rung sân, hụt gậy & mở quà mới!
+/// Bộ điều phối chuyển động VSync 60/120fps (không dùng vòng lặp Task.sleep gây giật!)
+/// & hiệu ứng vung gậy chạm niêu "BỐP!", vỡ vụn rơi xuống mặt sân nảy "loảng xoảng"!
 @MainActor
 final class DNViewModel: ObservableObject {
     @Published private(set) var state: DNMatchState
-    /// Tọa độ ngang hiện tại của gậy tre / dấu ngắm hoa mai (0.08...0.92).
-    @Published private(set) var strikerX: Double = 0.5
-    /// Thời gian tích lũy (giây) điều khiển niêu đung đưa tự nhiên theo gió.
-    @Published private(set) var elapsedTime: Double = 0.0
-    /// 4 pha vung gậy tre vật lý: `.ready` -> `.windup` -> `.impact` (chạm niêu!) -> `.followThrough`.
-    @Published private(set) var swingPhase: DNStickSwingPhase = .ready
+    /// Thời điểm bắt đầu cú vung gậy hiện tại (`nil` khi gậy đang lướt ngang bình thường).
+    @Published private(set) var swingStartDate: Date? = nil
     /// Hiệu ứng vệt sáng vung gậy tre.
     @Published private(set) var activeSwingArc: DNSwingArcEffect? = nil
-    /// Danh sách các vụ vỡ niêu đang rơi & nảy loảng xoảng trên mặt sân gạch (hỗ trợ nhiều vụ song song!).
+    /// Danh sách các vụ vỡ niêu đang rơi & nảy loảng xoảng trên mặt sân gạch.
     @Published private(set) var activeBursts: [DNBurstEffect] = []
     /// Hiệu ứng xoáy gió khi đập hụt niêu.
     @Published private(set) var activeMiss: DNMissEffect? = nil
@@ -57,76 +53,110 @@ final class DNViewModel: ObservableObject {
     /// Xung lắc dây treo niêu sau khi đập trúng / hụt.
     @Published private(set) var ropeJoltDegrees: Double = 0.0
 
-    @Published private(set) var feedbackHeadline: String = "Canh đúng giữa niêu đất rồi chạm màn hình để Đập Niêu!"
+    @Published private(set) var feedbackHeadline: String = "Canh nhịp cây gậy tre rồi chạm màn hình để Đập Niêu!"
     @Published private(set) var feedbackSubtitle: String = "Đập trúng Niêu Vàng nhận thưởng +25 điểm và quà đặc biệt!"
     @Published var showFinishOverlay: Bool = false
     @Published private(set) var isNewBestRecord: Bool = false
 
     let settings: DNSettingsStore
 
-    var isSwinging: Bool { swingPhase != .ready }
+    var isSwinging: Bool { swingStartDate != nil }
 
-    private var strikerDirection: Double = 1.0
-    private var tickTask: Task<Void, Never>?
+    // Trạng thái chuyển động giải tích theo đồng hồ VSync (0 jitter, 120fps mượt tuyệt đối!)
+    private var matchStartDate: Date = Date()
+    private var finishedElapsedTime: Double? = nil
+    private var accumulatedGlideDistance: Double = 0.17 // bắt đầu tại x = 0.25
+    private var glideAnchorDate: Date = Date()
+    private var glideSpeedAtAnchor: Double = 0.38
+    private var isGlidePaused: Bool = false
+
     private var swingTask: Task<Void, Never>?
     private var shakeTask: Task<Void, Never>?
     private var giftRevealTask: Task<Void, Never>?
-    private var lastTickDate: Date = Date()
 
     init(mode: DNGameMode, settings: DNSettingsStore) {
         self.settings = settings
         self.state = DNEngine.newMatch(mode: mode)
-        self.strikerX = 0.25
-        self.strikerDirection = 1.0
-        startMotionLoop()
+        resetMotionClocks()
     }
 
     deinit {
-        tickTask?.cancel()
         swingTask?.cancel()
         shakeTask?.cancel()
         giftRevealTask?.cancel()
     }
 
-    // MARK: - Motion Loop (~60fps)
+    // MARK: - Analytical 60/120fps VSync Motion Evaluators (Zero Timer Jitter!)
 
-    func startMotionLoop() {
-        tickTask?.cancel()
-        lastTickDate = Date()
-        tickTask = Task { [weak self] in
-            while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: 16_000_000) // ~60 Hz
-                guard let self, !Task.isCancelled else { break }
-                let now = Date()
-                let dt = min(0.05, max(0.001, now.timeIntervalSince(self.lastTickDate)))
-                self.lastTickDate = now
+    private var currentGlideSpeed: Double {
+        let baseSpeed = state.mode.difficulty.baseStrikerSpeed
+        let streakBoost: Double = state.mode.difficulty == .hard
+            ? min(0.24, Double(state.activePlayer.currentStreak) * 0.05)
+            : 0.0
+        return baseSpeed + streakBoost
+    }
 
-                guard !self.state.isFinished else { continue }
-                self.elapsedTime += dt
+    /// Thời gian trôi qua (giây) cho hiệu ứng niêu đất đung đưa mượt theo VSync.
+    func elapsedTime(at date: Date) -> Double {
+        if let frozen = finishedElapsedTime {
+            return frozen
+        }
+        return max(0.0, date.timeIntervalSince(matchStartDate))
+    }
 
-                if !self.isSwinging {
-                    let baseSpeed = self.state.mode.difficulty.baseStrikerSpeed
-                    let streakBoost: Double = self.state.mode.difficulty == .hard
-                        ? min(0.24, Double(self.state.activePlayer.currentStreak) * 0.05)
-                        : 0.0
-                    let speed = baseSpeed + streakBoost
-                    var nextX = self.strikerX + self.strikerDirection * speed * dt
-                    if nextX >= DNEngine.strikerMaxX {
-                        nextX = DNEngine.strikerMaxX
-                        self.strikerDirection = -1.0
-                    } else if nextX <= DNEngine.strikerMinX {
-                        nextX = DNEngine.strikerMinX
-                        self.strikerDirection = 1.0
-                    }
-                    self.strikerX = nextX
-                }
-            }
+    /// Tọa độ ngang chuẩn hóa (0.08...0.92) của cây gậy tre tại đúng thời điểm hiển thị khung hình `date`.
+    func strikerX(at date: Date) -> Double {
+        let span = DNEngine.strikerMaxX - DNEngine.strikerMinX
+        let cycle = span * 2.0
+        let totalDist: Double
+        if isGlidePaused || state.isFinished {
+            totalDist = accumulatedGlideDistance
+        } else {
+            let dt = max(0.0, date.timeIntervalSince(glideAnchorDate))
+            totalDist = accumulatedGlideDistance + glideSpeedAtAnchor * dt
+        }
+        let mod = totalDist.truncatingRemainder(dividingBy: cycle)
+        let positiveMod = mod >= 0 ? mod : (mod + cycle)
+        if positiveMod <= span {
+            return DNEngine.strikerMinX + positiveMod
+        } else {
+            return DNEngine.strikerMaxX - (positiveMod - span)
         }
     }
 
+    /// Tư thế xoay & nâng mượt liên tục (C∞) của gậy tre tại đúng thời điểm khung hình `date`.
+    func stickPose(at date: Date) -> DNStickSwingMotion.Pose {
+        guard let start = swingStartDate else {
+            return DNStickSwingMotion.evaluate(elapsed: nil)
+        }
+        let t = max(0.0, date.timeIntervalSince(start))
+        return DNStickSwingMotion.evaluate(elapsed: t)
+    }
+
+    private func pauseGlide(at date: Date) {
+        guard !isGlidePaused else { return }
+        let dt = max(0.0, date.timeIntervalSince(glideAnchorDate))
+        accumulatedGlideDistance += glideSpeedAtAnchor * dt
+        isGlidePaused = true
+    }
+
+    private func resumeGlide(at date: Date) {
+        glideSpeedAtAnchor = currentGlideSpeed
+        glideAnchorDate = date
+        isGlidePaused = false
+    }
+
+    private func resetMotionClocks() {
+        let now = Date()
+        matchStartDate = now
+        finishedElapsedTime = nil
+        accumulatedGlideDistance = 0.17
+        glideAnchorDate = now
+        glideSpeedAtAnchor = currentGlideSpeed
+        isGlidePaused = false
+    }
+
     func cleanupOnExit() {
-        tickTask?.cancel()
-        tickTask = nil
         swingTask?.cancel()
         swingTask = nil
         shakeTask?.cancel()
@@ -136,35 +166,38 @@ final class DNViewModel: ObservableObject {
         DNSoundManager.shared.stopVoices()
     }
 
-    // MARK: - 4-Phase Physical Swing ("Vù" -> "BỐP!" -> "Loảng Xoảng!")
+    // MARK: - Smooth Continuous Swing ("Vù" -> "BỐP!" -> "Loảng Xoảng!")
 
     func triggerSwing() {
         guard !state.isFinished, !isSwinging else { return }
 
-        let frozenX = strikerX
-        let frozenTime = elapsedTime
+        let tapNow = Date()
+        pauseGlide(at: tapNow)
+        let frozenX = strikerX(at: tapNow)
         let priorGifts = Set(state.activePlayer.collectedGifts)
 
-        // Pha 1: Lấy đà nhẹ (~55ms)
-        swingPhase = .windup
+        // Bắt đầu đường cong vung gậy liên tục 60/120fps từ đúng timestamp `tapNow`!
+        swingStartDate = tapNow
         DNSoundManager.shared.play(.whoosh, volume: 0.72)
 
         swingTask?.cancel()
         swingTask = Task { [weak self] in
             guard let self else { return }
-            try? await Task.sleep(nanoseconds: 55_000_000)
-            guard !Task.isCancelled else { return }
 
-            // Pha 2: Vung mạnh đầu gậy chạm trực diện vào thân niêu!
-            self.swingPhase = .impact
+            // Bật vệt sáng lưỡi liềm ngay khi gậy bắt đầu tăng tốc vung lên (sau pha lấy đà 80ms)
+            try? await Task.sleep(nanoseconds: UInt64(DNStickSwingMotion.windupDuration * 1_000_000_000))
+            guard !Task.isCancelled else { return }
             self.activeSwingArc = DNSwingArcEffect(x: frozenX)
 
-            try? await Task.sleep(nanoseconds: 75_000_000)
+            // Đợi đúng tới khoảnh khắc đầu gậy chạm trực diện thân niêu (0.235s tổng từ lúc bấm!)
+            let remainToImpact = max(0.01, DNStickSwingMotion.impactTimestamp - DNStickSwingMotion.windupDuration)
+            try? await Task.sleep(nanoseconds: UInt64(remainToImpact * 1_000_000_000))
             guard !Task.isCancelled else { return }
 
-            // ĐÚNG KHOẢNH KHẮC ĐẦU GẬY CHẠM NIÊU ĐẤT -> Đánh giá trúng/hụt!
-            guard let outcome = DNEngine.performSwing(strikerX: frozenX, at: frozenTime, state: &self.state) else {
-                self.swingPhase = .ready
+            let impactTime = self.elapsedTime(at: Date())
+            guard let outcome = DNEngine.performSwing(strikerX: frozenX, at: impactTime, state: &self.state) else {
+                self.swingStartDate = nil
+                self.resumeGlide(at: Date())
                 return
             }
 
@@ -177,8 +210,7 @@ final class DNViewModel: ObservableObject {
                 if case .bullseye = outcome.resultKind { isBullseye = true } else { isBullseye = false }
                 let isNewGift = outcome.unlockedGift.map { !priorGifts.contains($0) } ?? false
 
-                // ÂM THANH 2 NHỊP CHUYÊN NGHIỆP:
-                // 1) Ngay khi gậy chạm niêu -> kêu cái "BỐP!" giòn đanh!
+                // 1) Ngay khoảnh khắc đầu gậy chạm niêu -> kêu "BỐP!" giòn đanh!
                 DNSoundManager.shared.play(.bopHit, volume: 0.96)
                 if kind == .gold {
                     DNHapticManager.shared.goldSmash()
@@ -190,7 +222,7 @@ final class DNViewModel: ObservableObject {
                     self.triggerRopeJolt(amplitude: 8.0)
                 }
 
-                // 2) Tạo vụ vỡ niêu với 18 mảnh sành rơi xuống sân gạch nảy 2 nhịp
+                // 2) 18 mảnh sành vỡ văng rơi tận mặt sân gạch nảy 2 nhịp
                 let burst = DNBurstEffect(
                     x: outcome.hitPotX ?? frozenX,
                     potKind: kind,
@@ -201,7 +233,7 @@ final class DNViewModel: ObservableObject {
                 )
                 self.spawnBurst(burst)
 
-                // 3) Sau ~260ms đúng lúc các mảnh vỡ chạm mặt sân gạch -> kêu "LOẢNG XOẢNG!" chân thực!
+                // 3) Sau +260ms đúng lúc mảnh sành đập xuống sân gạch -> vang tiếng "LOẢNG XOẢNG!"
                 Task { @MainActor [weak self] in
                     try? await Task.sleep(nanoseconds: 260_000_000)
                     guard let self else { return }
@@ -221,9 +253,7 @@ final class DNViewModel: ObservableObject {
                             DNSoundManager.shared.speakRandomCheer(.bullseyeOrCombo)
                         }
                     }
-                    // Rung xúc giác nhẹ thứ 2 khớp nhịp mảnh sành rơi xuống đất!
                     DNHapticManager.shared.tap()
-                    _ = self
                 }
 
                 if let gift = outcome.unlockedGift, (isNewGift || kind == .gold) {
@@ -257,15 +287,12 @@ final class DNViewModel: ObservableObject {
                 }
             }
 
-            // Pha 3: Gậy vung tiếp theo quán tính (follow-through)
-            try? await Task.sleep(nanoseconds: 70_000_000)
+            // Đợi gậy hoàn tất đường cong vung qua & thu về tư thế chuẩn bị (tổng 0.60s mượt liền mạch!)
+            let remainToFinishSwing = max(0.05, DNStickSwingMotion.totalDuration - DNStickSwingMotion.impactTimestamp)
+            try? await Task.sleep(nanoseconds: UInt64(remainToFinishSwing * 1_000_000_000))
             guard !Task.isCancelled else { return }
-            self.swingPhase = .followThrough
 
-            // Pha 4: Thu gậy về vị trí sẵn sàng (nhanh gọn, không phải đợi mảnh sành hết rơi!)
-            try? await Task.sleep(nanoseconds: 240_000_000)
-            guard !Task.isCancelled else { return }
-            self.swingPhase = .ready
+            self.swingStartDate = nil
             self.activeSwingArc = nil
 
             if outcome.waveCleared && !self.state.isFinished {
@@ -276,14 +303,19 @@ final class DNViewModel: ObservableObject {
                 self.feedbackSubtitle = "Tiếp tục canh nhịp đập niêu nhận thêm quà nhé!"
             }
 
+            if !self.state.isFinished {
+                self.resumeGlide(at: Date())
+            } else {
+                self.finishedElapsedTime = self.elapsedTime(at: Date())
+            }
+
             if self.activeMiss != nil {
-                try? await Task.sleep(nanoseconds: 340_000_000)
+                try? await Task.sleep(nanoseconds: 260_000_000)
                 guard !Task.isCancelled else { return }
                 self.activeMiss = nil
             }
 
             if self.state.isFinished {
-                // Đợi thêm một nhịp ngắn để nghe trọn tiếng mảnh sành rơi loảng xoảng trước khi mở bảng tổng kết!
                 try? await Task.sleep(nanoseconds: 680_000_000)
                 guard !Task.isCancelled else { return }
                 self.finishMatch()
@@ -357,9 +389,7 @@ final class DNViewModel: ObservableObject {
         DNHapticManager.shared.tap()
 
         state = DNEngine.newMatch(mode: state.mode)
-        strikerX = 0.25
-        strikerDirection = 1.0
-        swingPhase = .ready
+        swingStartDate = nil
         activeSwingArc = nil
         activeBursts = []
         activeMiss = nil
@@ -368,8 +398,9 @@ final class DNViewModel: ObservableObject {
         ropeJoltDegrees = 0.0
         isNewBestRecord = false
         showFinishOverlay = false
+        resetMotionClocks()
         feedbackHeadline = "Ván mới bắt đầu — Chạm màn hình để Đập Niêu!"
-        feedbackSubtitle = "Canh đúng giữa niêu đất đỏ hoặc Niêu Vàng để ghi điểm cao!"
+        feedbackSubtitle = "Tự canh nhịp cây gậy tre để đập vỡ niêu đất đỏ hoặc Niêu Vàng!"
     }
 
     private func finishMatch() {
