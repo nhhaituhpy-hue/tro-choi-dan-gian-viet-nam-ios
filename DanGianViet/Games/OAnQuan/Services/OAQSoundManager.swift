@@ -116,6 +116,10 @@ final class OAQSoundManager: @unchecked Sendable {
     private var voiceVariantCursor: [VoiceEvent: Int] = [:]
 
     private init() {
+        let initialMusic = UserDefaults.standard.object(forKey: "dangianviet.hubMusicEnabled") as? Bool ?? true
+        let initialVolRaw = UserDefaults.standard.string(forKey: "dangianviet.hubMusicVolume") ?? MusicVolumeLevel.medium.rawValue
+        _isMusicEnabled = initialMusic
+        _musicVolume = MusicVolumeLevel(rawValue: initialVolRaw) ?? .medium
         audioQueue.async { [weak self] in
             self?.configureAudioSession()
             self?.preloadSounds()
@@ -187,16 +191,21 @@ final class OAQSoundManager: @unchecked Sendable {
     // MARK: - BGM Lifecycle & Ducking
 
     func handleAppSceneActive(_ active: Bool) {
+        // Đồng bộ trạng thái tắt/bật nhạc nền chung từ Sảnh Chính trước khi phát nhạc Ô Ăn Quan!
+        let hubMusicOn = HubFluteBGMPlayer.shared.isEnabled
+        let hubMusicVol = HubFluteBGMPlayer.shared.volume
         audioQueue.async { [weak self] in
             guard let self else { return }
             self._isAppActive = active
-            if active {
-                if self._isMusicEnabled {
-                    self.startBGMInternal()
-                }
+            self._isMusicEnabled = hubMusicOn
+            self._musicVolume = hubMusicVol
+            if active && hubMusicOn {
+                self.startBGMInternal()
             } else {
                 self.bgmPlayer?.pause()
-                self.stopVoiceInternal()
+                if !active {
+                    self.stopVoiceInternal()
+                }
             }
         }
     }

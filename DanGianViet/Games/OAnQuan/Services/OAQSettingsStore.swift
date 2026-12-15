@@ -14,6 +14,7 @@ final class OAQSettingsStore: ObservableObject {
     @Published var musicEnabled: Bool {
         didSet {
             UserDefaults.standard.set(musicEnabled, forKey: Keys.musicEnabled)
+            HubFluteBGMPlayer.shared.isEnabled = musicEnabled
             OAQSoundManager.shared.isMusicEnabled = musicEnabled
         }
     }
@@ -21,6 +22,7 @@ final class OAQSettingsStore: ObservableObject {
     @Published var musicVolume: MusicVolumeLevel {
         didSet {
             UserDefaults.standard.set(musicVolume.rawValue, forKey: Keys.musicVolume)
+            HubFluteBGMPlayer.shared.volume = musicVolume
             OAQSoundManager.shared.musicVolume = musicVolume
         }
     }
@@ -93,8 +95,8 @@ final class OAQSettingsStore: ObservableObject {
 
     private enum Keys {
         static let soundEnabled = "oanquan.soundEnabled"
-        static let musicEnabled = "oanquan.musicEnabled"
-        static let musicVolume = "oanquan.musicVolume"
+        static let musicEnabled = "dangianviet.hubMusicEnabled"
+        static let musicVolume = "dangianviet.hubMusicVolume"
         static let voiceEnabled = "oanquan.voiceEnabled"
         static let hapticsEnabled = "oanquan.hapticsEnabled"
         static let animationSpeed = "oanquan.animationSpeed"

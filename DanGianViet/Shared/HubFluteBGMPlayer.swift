@@ -48,10 +48,10 @@ final class HubFluteBGMPlayer: NSObject, AVAudioPlayerDelegate, @unchecked Senda
     var isEnabled: Bool {
         get { queue.sync { _isEnabled } }
         set {
+            UserDefaults.standard.set(newValue, forKey: "dangianviet.hubMusicEnabled")
             queue.async { [weak self] in
                 guard let self else { return }
                 self._isEnabled = newValue
-                UserDefaults.standard.set(newValue, forKey: "dangianviet.hubMusicEnabled")
                 self.syncPlaybackInternal()
             }
         }
@@ -60,10 +60,10 @@ final class HubFluteBGMPlayer: NSObject, AVAudioPlayerDelegate, @unchecked Senda
     var volume: MusicVolumeLevel {
         get { queue.sync { _volume } }
         set {
+            UserDefaults.standard.set(newValue.rawValue, forKey: "dangianviet.hubMusicVolume")
             queue.async { [weak self] in
                 guard let self else { return }
                 self._volume = newValue
-                UserDefaults.standard.set(newValue.rawValue, forKey: "dangianviet.hubMusicVolume")
                 if self.duckRestoreWork == nil {
                     self.player?.setVolume(newValue.gain, fadeDuration: 0.25)
                 }

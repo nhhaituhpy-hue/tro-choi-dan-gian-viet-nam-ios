@@ -32,18 +32,9 @@ final class BCSoundManager: NSObject, AVAudioPlayerDelegate, @unchecked Sendable
         }
     }
 
-    private let fluteTrackNames = [
-        "bgm_flute_1",
-        "bgm_flute_2",
-        "bgm_flute_3",
-        "bgm_flute_4"
-    ]
-
     private let audioQueue = DispatchQueue(label: "com.baucua.audio", qos: .userInteractive)
 
     private var _isEnabled: Bool = true
-    private var _isMusicEnabled: Bool = true
-    private var _musicVolume: MusicVolumeLevel = .medium
     private var _isVoiceEnabled: Bool = true
     private var _isAppActive: Bool = false
 
@@ -78,14 +69,9 @@ final class BCSoundManager: NSObject, AVAudioPlayerDelegate, @unchecked Sendable
     private var playerPools: [SoundEffect: [AVAudioPlayer]] = [:]
     private var poolIndices: [SoundEffect: Int] = [:]
 
-    private var availableFluteURLs: [(name: String, url: URL)] = []
-    private var currentFluteTrackName: String?
-    private var bgmPlayer: AVAudioPlayer?
-
     private var voicePlayers: [String: AVAudioPlayer] = [:]
     private var activeVoicePlayer: AVAudioPlayer?
     private var pendingVoiceWorkItem: DispatchWorkItem?
-    private var duckRestoreWorkItem: DispatchWorkItem?
     private var voiceVariantCursor: [VoiceEvent: Int] = [:]
 
     private override init() {
@@ -93,7 +79,6 @@ final class BCSoundManager: NSObject, AVAudioPlayerDelegate, @unchecked Sendable
         audioQueue.async { [weak self] in
             self?.configureAudioSession()
             self?.preloadSounds()
-            self?.discoverFluteTracks()
             self?.preloadVoices()
         }
     }
@@ -132,19 +117,6 @@ final class BCSoundManager: NSObject, AVAudioPlayerDelegate, @unchecked Sendable
         }
     }
 
-    private func discoverFluteTracks() {
-        availableFluteURLs = fluteTrackNames.compactMap { name in
-            guard let url = Bundle.main.url(forResource: name, withExtension: "m4a")
-                ?? Bundle.main.url(forResource: name, withExtension: "mp3")
-                ?? Bundle.main.url(forResource: name, withExtension: "wav") else {
-                return nil
-            }
-            return (name: name, url: url)
-        }
-
-        // Sáo trúc BGM được quản lý chung qua HubFluteBGMPlayer!
-    }
-
     private func preloadVoices() {
         let allNames = Set(VoiceEvent.allCases.flatMap(\.fileCandidates))
         for name in allNames {
@@ -160,18 +132,13 @@ final class BCSoundManager: NSObject, AVAudioPlayerDelegate, @unchecked Sendable
         }
     }
 
-    // MARK: - Random Bamboo Flute BGM Lifecycle & Ducking
+    // MARK: - Scene Lifecycle (BGM được quản lý duy nhất qua HubFluteBGMPlayer)
 
     func handleAppSceneActive(_ active: Bool) {
         audioQueue.async { [weak self] in
             guard let self else { return }
             self._isAppActive = active
-            if active {
-                if self._isMusicEnabled {
-                    self.startOrResumeBGMInternal()
-                }
-            } else {
-                self.bgmPlayer?.pause()
+            if !active {
                 self.stopAllVoicesInternal()
             }
         }
@@ -180,67 +147,6 @@ final class BCSoundManager: NSObject, AVAudioPlayerDelegate, @unchecked Sendable
     /// Chuyển ngay sang một giai điệu sáo trúc ngẫu nhiên khác.
     func playNextRandomMelody() {
         HubFluteBGMPlayer.shared.playNextRandomMelody()
-    }
-
-    private func startOrResumeBGMInternal() {
-        if let player = bgmPlayer {
-            if !player.isPlaying {
-                player.volume = _musicVolume.gain
-                player.play()
-            }
-        } else {
-            playNextRandomFluteTrackInternal()
-        }
-    }
-
-    private func playNextRandomFluteTrackInternal() {
-        guard !availableFluteURLs.isEmpty else { return }
-
-        let pool = availableFluteURLs.count > 1
-            ? availableFluteURLs.filter { $0.name != currentFluteTrackName }
-            : availableFluteURLs
-        guard let nextTrack = pool.randomElement() else { return }
-
-        currentFluteTrackName = nextTrack.name
-        bgmPlayer?.stop()
-
-        guard let player = try? AVAudioPlayer(contentsOf: nextTrack.url) else { return }
-        player.delegate = self
-        player.numberOfLoops = 0 // Chơi trọn 1 bản rồi tự đổi ngẫu nhiên sang giai điệu khác!
-        player.volume = 0.0
-        player.prepareToPlay()
-        bgmPlayer = player
-
-        if _isMusicEnabled && _isAppActive {
-            player.play()
-            let targetGain = (duckRestoreWorkItem != nil) ? max(0.05, _musicVolume.gain * 0.25) : _musicVolume.gain
-            player.setVolume(targetGain, fadeDuration: 0.65)
-        }
-    }
-
-    // AVAudioPlayerDelegate — Tự động chuyển ngẫu nhiên sang giai điệu sáo trúc khác khi hết bài
-    func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
-        audioQueue.async { [weak self] in
-            guard let self, player === self.bgmPlayer else { return }
-            guard self._isMusicEnabled && self._isAppActive else { return }
-            self.playNextRandomFluteTrackInternal()
-        }
-    }
-
-    private func duckBGMInternal(duration: TimeInterval) {
-        guard _isMusicEnabled, let player = bgmPlayer, player.isPlaying else { return }
-        duckRestoreWorkItem?.cancel()
-
-        let duckedGain = max(0.05, _musicVolume.gain * 0.25)
-        player.setVolume(duckedGain, fadeDuration: 0.16)
-
-        let restoreItem = DispatchWorkItem { [weak self] in
-            guard let self, self._isMusicEnabled, let p = self.bgmPlayer else { return }
-            self.duckRestoreWorkItem = nil
-            p.setVolume(self._musicVolume.gain, fadeDuration: 0.60)
-        }
-        duckRestoreWorkItem = restoreItem
-        audioQueue.asyncAfter(deadline: .now() + max(0.5, duration), execute: restoreItem)
     }
 
     // MARK: - SFX Playback
