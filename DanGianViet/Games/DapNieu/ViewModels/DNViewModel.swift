@@ -46,6 +46,7 @@ final class DNViewModel: ObservableObject {
     @Published private(set) var stageShakeOffset: CGSize = .zero
     @Published private(set) var ropeJoltDegrees: Double = 0.0
     @Published private(set) var healBannerActive: Bool = false
+    @Published private(set) var bonusTimeBannerText: String? = nil
 
     @Published private(set) var feedbackHeadline: String
     @Published private(set) var feedbackSubtitle: String
@@ -68,6 +69,7 @@ final class DNViewModel: ObservableObject {
     private var giftRevealTask: Task<Void, Never>?
     private var countdownTask: Task<Void, Never>?
     private var roundTimerStartDate: Date = Date()
+    private var roundTotalDurationSeconds: Double = DNPlayRule.timedDurationSeconds
 
     init(mode: DNGameMode, settings: DNSettingsStore) {
         self.settings = settings
@@ -77,7 +79,7 @@ final class DNViewModel: ObservableObject {
             self.feedbackSubtitle = "Trúng liên tiếp 10 niêu tự hồi +1 ❤️ • Hụt mất 1 ❤️!"
         } else {
             self.feedbackHeadline = "Chế độ 1 Phút — Đập thật nhanh thật nhiều niêu!"
-            self.feedbackSubtitle = "Đập hụt thoải mái không mất mạng • Hết 60 giây tổng kết điểm!"
+            self.feedbackSubtitle = "Hụt thoải mái • Đập trúng liên tiếp 10 niêu cộng dồn +10 giây!"
         }
         resetMotionClocks()
         if mode.playRule == .timed60s {
@@ -176,6 +178,7 @@ final class DNViewModel: ObservableObject {
     private func startCountdownTimer() {
         countdownTask?.cancel()
         roundTimerStartDate = Date()
+        roundTotalDurationSeconds = DNPlayRule.timedDurationSeconds
         state.timeRemainingSeconds = DNPlayRule.timedDurationSeconds
 
         countdownTask = Task { [weak self] in
@@ -185,7 +188,7 @@ final class DNViewModel: ObservableObject {
                 guard !self.state.isFinished, !self.state.awaitingSecondPlayerStart else { break }
 
                 let elapsed = Date().timeIntervalSince(self.roundTimerStartDate)
-                let remain = max(0.0, DNPlayRule.timedDurationSeconds - elapsed)
+                let remain = max(0.0, self.roundTotalDurationSeconds - elapsed)
                 self.state.timeRemainingSeconds = remain
 
                 if remain <= 0.0 {
@@ -270,6 +273,13 @@ final class DNViewModel: ObservableObject {
             if outcome.healedLife {
                 self.triggerHealBanner()
             }
+            if outcome.bonusSecondsAdded > 0 {
+                // Cộng dồn +10 giây vào tổng thời lượng lượt 1 phút!
+                self.roundTotalDurationSeconds += outcome.bonusSecondsAdded
+                let elapsedNow = Date().timeIntervalSince(self.roundTimerStartDate)
+                self.state.timeRemainingSeconds = max(0.0, self.roundTotalDurationSeconds - elapsedNow)
+                self.triggerBonusTimeBanner(streak: outcome.newStreak, seconds: Int(outcome.bonusSecondsAdded))
+            }
 
             switch outcome.resultKind {
             case .bullseye(let kind), .hit(let kind):
@@ -307,16 +317,20 @@ final class DNViewModel: ObservableObject {
                     guard let self else { return }
                     if kind == .gold {
                         DNSoundManager.shared.play(.goldClatter, volume: 0.94)
+                        if outcome.bonusSecondsAdded > 0 {
+                            DNSoundManager.shared.play(.giftUnlock, volume: 0.85)
+                        }
                     } else {
                         DNSoundManager.shared.play(.shardsClatter, volume: 0.94)
-                        if outcome.healedLife || isNewGift {
-                            DNSoundManager.shared.play(.giftUnlock, volume: outcome.healedLife ? 0.85 : 0.65)
+                        if outcome.healedLife || outcome.bonusSecondsAdded > 0 || isNewGift {
+                            DNSoundManager.shared.play(.giftUnlock, volume: (outcome.healedLife || outcome.bonusSecondsAdded > 0) ? 0.85 : 0.65)
                         }
                     }
                     if outcome.newStreak > 0 && outcome.newStreak % 5 == 0 {
                         DNSoundManager.shared.playStreakMilestoneVoice(
                             streak: outcome.newStreak,
-                            healedLife: outcome.healedLife
+                            healedLife: outcome.healedLife,
+                            addedBonusTime: outcome.bonusSecondsAdded > 0
                         )
                     }
                     DNHapticManager.shared.tap()
@@ -332,13 +346,14 @@ final class DNViewModel: ObservableObject {
                 DNHapticManager.shared.strawPoof()
                 self.triggerStageShake(intensity: 3.5)
                 self.triggerRopeJolt(amplitude: 6.0)
-                if outcome.healedLife {
+                if outcome.healedLife || outcome.bonusSecondsAdded > 0 {
                     DNSoundManager.shared.play(.giftUnlock, volume: 0.85)
                 }
                 if outcome.newStreak > 0 && outcome.newStreak % 5 == 0 {
                     DNSoundManager.shared.playStreakMilestoneVoice(
                         streak: outcome.newStreak,
-                        healedLife: outcome.healedLife
+                        healedLife: outcome.healedLife,
+                        addedBonusTime: outcome.bonusSecondsAdded > 0
                     )
                 }
 
@@ -404,6 +419,22 @@ final class DNViewModel: ObservableObject {
             guard let self else { return }
             withAnimation(.easeOut(duration: 0.25)) {
                 self.healBannerActive = false
+            }
+        }
+    }
+
+    private func triggerBonusTimeBanner(streak: Int, seconds: Int) {
+        let bannerText = "CHUỖI \(streak)! CỘNG THÊM +\(seconds) GIÂY!"
+        withAnimation(.spring(response: 0.32, dampingFraction: 0.65)) {
+            bonusTimeBannerText = bannerText
+        }
+        Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 1_650_000_000)
+            guard let self else { return }
+            withAnimation(.easeOut(duration: 0.25)) {
+                if self.bonusTimeBannerText == bannerText {
+                    self.bonusTimeBannerText = nil
+                }
             }
         }
     }
@@ -483,6 +514,7 @@ final class DNViewModel: ObservableObject {
         stageShakeOffset = .zero
         ropeJoltDegrees = 0.0
         healBannerActive = false
+        bonusTimeBannerText = nil
         isNewBestRecord = false
         showFinishOverlay = false
         resetMotionClocks()

@@ -135,10 +135,13 @@ struct DNGameView: View {
             }
             .buttonStyle(FolkActionButtonStyle(variant: .subtlePill))
 
-            // Trái: Hiển thị ĐỒNG HỒ 60s (chế độ 1 Phút) hoặc 3 TRÁI TIM + TIẾN ĐỘ HỒI MẠNG (chế độ Theo Mạng)
+            // Trái: Hiển thị ĐỒNG HỒ 60s + tiến độ chuỗi X/10->+10s (chế độ 1 Phút) hoặc 3 TRÁI TIM + tiến độ X/10->❤️ (chế độ Theo Mạng)
             if rule == .timed60s {
                 let secInt = Int(ceil(vm.state.timeRemainingSeconds))
                 let isUrgent = secInt <= 10 && !vm.state.isFinished
+                let activeStreak = vm.state.activePlayer.currentStreak
+                let progressToBonus = activeStreak % DNPlayRule.healStreakStep
+
                 HStack(spacing: 6) {
                     Image(systemName: "timer")
                         .font(.system(size: isCompactH ? 12 : 14, weight: .black))
@@ -146,6 +149,15 @@ struct DNGameView: View {
                     Text(String(format: "%02d:%02d", secInt / 60, secInt % 60))
                         .font(.system(size: isCompactH ? 14 : 17, weight: .black, design: .monospaced))
                         .foregroundStyle(isUrgent ? Color.white : FolkTheme.brightGold)
+
+                    if activeStreak > 0 {
+                        Text("\(progressToBonus == 0 ? DNPlayRule.healStreakStep : progressToBonus)/10→+10s")
+                            .font(.system(size: isCompactH ? 9.5 : 11, weight: .black, design: .rounded))
+                            .foregroundStyle(FolkTheme.brightGold)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(Capsule().fill(Color.white.opacity(0.14)))
+                    }
                 }
                 .padding(.horizontal, 12)
                 .frame(minHeight: isCompactH ? 32 : 36)
@@ -413,7 +425,7 @@ struct DNGameView: View {
                             .zIndex(14)
                     }
 
-                    // Thông báo HỒI +1 MẠNG nổi bật khi đạt chuỗi 10!
+                    // Thông báo HỒI +1 MẠNG hoặc CỘNG +10 GIÂY nổi bật khi đạt chuỗi 10, 20, 30...!
                     if vm.healBannerActive {
                         HStack(spacing: 6) {
                             Image(systemName: "heart.fill")
@@ -427,6 +439,25 @@ struct DNGameView: View {
                         .background(
                             Capsule()
                                 .fill(FolkTheme.lacquerRed.opacity(0.96))
+                                .overlay(Capsule().strokeBorder(FolkTheme.brightGold, lineWidth: 2))
+                                .shadow(color: Color.black.opacity(0.55), radius: 10, y: 4)
+                        )
+                        .position(x: w * 0.5, y: h * 0.22)
+                        .transition(.scale(scale: 0.7).combined(with: .opacity))
+                        .zIndex(15)
+                    } else if let bonusText = vm.bonusTimeBannerText {
+                        HStack(spacing: 6) {
+                            Image(systemName: "timer")
+                                .foregroundStyle(FolkTheme.brightGold)
+                            Text(bonusText)
+                                .font(.system(size: isCompactH ? 13 : 17, weight: .black, design: .serif))
+                                .foregroundStyle(FolkTheme.brightGold)
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 8)
+                        .background(
+                            Capsule()
+                                .fill(FolkTheme.jadeGreen.opacity(0.96))
                                 .overlay(Capsule().strokeBorder(FolkTheme.brightGold, lineWidth: 2))
                                 .shadow(color: Color.black.opacity(0.55), radius: 10, y: 4)
                         )

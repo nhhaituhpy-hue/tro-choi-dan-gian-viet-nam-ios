@@ -118,4 +118,30 @@ final class DapNieuEngineTests: XCTestCase {
         XCTAssertEqual(out?.lostLife, false)
         XCTAssertEqual(state.players[0].lives, 3, "Đập trúng niêu rơm bí mật không bị mất mạng")
     }
+
+    func testTimed60sModeAddsTenSecondsEveryTenConsecutiveHits() {
+        var rng = SeededRNG(state: 8888)
+        var state = DNEngine.newMatch(
+            mode: .solo(rule: .timed60s, difficulty: .easy, playerName: "Bé"),
+            using: &rng
+        )
+        XCTAssertEqual(state.timeRemainingSeconds, 60.0)
+
+        for hitIdx in 1...20 {
+            if let pot = state.pots.first(where: { !$0.isBroken }) {
+                let px = pot.currentX(at: 0.0, difficulty: .easy)
+                let out = DNEngine.performSwing(strikerX: px, at: 0.0, state: &state)
+                if hitIdx == 10 || hitIdx == 20 {
+                    XCTAssertEqual(out?.bonusSecondsAdded, 10.0, "Mốc chuỗi \(hitIdx) phải cộng dồn +10 giây")
+                } else {
+                    XCTAssertEqual(out?.bonusSecondsAdded, 0.0)
+                }
+                if out?.waveCleared == true {
+                    DNEngine.advanceToNextWave(state: &state, using: &rng)
+                }
+            }
+        }
+
+        XCTAssertEqual(state.timeRemainingSeconds, 80.0, "20 niêu liên tiếp phải cộng dồn 2 lần (+20 giây -> 80s)")
+    }
 }

@@ -25,13 +25,14 @@ enum DNPlayRule: String, CaseIterable, Identifiable, Codable, Hashable {
     var description: String {
         switch self {
         case .lives: return "Có 3 mạng (hụt mất 1 mạng) • Trúng liên tiếp 10 niêu hồi +1 mạng!"
-        case .timed60s: return "Chơi trong 60 giây • Đập hụt thoải mái, hết giờ tổng kết điểm!"
+        case .timed60s: return "Chơi 60 giây • Hụt thoải mái • Trúng liên tiếp 10 niêu cộng +10 giây!"
         }
     }
 
     static let maxLives: Int = 3
     static let healStreakStep: Int = 10
     static let timedDurationSeconds: Double = 60.0
+    static let timedBonusSeconds: Double = 10.0
 }
 
 /// Cấp độ tốc độ & độ đung đưa của Đập Niêu Đất.
@@ -289,6 +290,8 @@ struct DNSwingOutcome: Equatable {
     let lostLife: Bool
     /// Người chơi vừa được tự hồi +1 mạng nhờ đập trúng liên tiếp 10 niêu!
     let healedLife: Bool
+    /// Số giây thưởng cộng dồn thêm (10s cho mỗi mốc 10 niêu liên tiếp ở chế độ 1 Phút).
+    let bonusSecondsAdded: Double
     let headline: String
     let subtitle: String
     let waveCleared: Bool

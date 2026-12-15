@@ -33,8 +33,9 @@ struct DNRulesGuideView: View {
                         title: "3. Chế Độ Theo Thời Gian (1 Phút)",
                         items: [
                             "Đập niêu liên tục trong 60 giây — đánh hụt thoải mái, KHÔNG mất mạng!",
+                            "Đặc biệt: Mỗi lần đập vỡ liên tiếp 10 niêu (10, 20, 30...) sẽ được CỘNG DỒN THÊM +10 GIÂY vào đồng hồ!",
                             "Vỡ hết đợt niêu cũ là đợt niêu mới lập tức lên dây để bạn ghi điểm nhanh nhất có thể.",
-                            "Hết 60 giây sẽ tổng kết điểm (trong chế độ 2 người, từng người chơi trọn 60 giây rồi so điểm tìm Quán Quân!)."
+                            "Hết giờ sẽ tổng kết điểm (trong chế độ 2 người, từng người chơi trọn lượt rồi so điểm tìm Quán Quân!)."
                         ]
                     )
                 }

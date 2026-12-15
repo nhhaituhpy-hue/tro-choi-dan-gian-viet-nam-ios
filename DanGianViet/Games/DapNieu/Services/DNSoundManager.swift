@@ -29,6 +29,8 @@ final class DNSoundManager {
         case streak10B = "voice_dn_streak_10_b"
         case healA = "voice_dn_heal_a"
         case healB = "voice_dn_heal_b"
+        case bonusTimeA = "voice_dn_bonus_time_a"
+        case bonusTimeB = "voice_dn_bonus_time_b"
         case streak15A = "voice_dn_streak_15_a"
         case streak15B = "voice_dn_streak_15_b"
         case streak20A = "voice_dn_streak_20_a"
@@ -95,11 +97,16 @@ final class DNSoundManager {
     }
 
     /// Chỉ phát giọng nữ trẻ ở đúng các mốc chuỗi bội số của 5 (5, 10, 15, 20, 25...).
-    func playStreakMilestoneVoice(streak: Int, healedLife: Bool) {
+    func playStreakMilestoneVoice(streak: Int, healedLife: Bool, addedBonusTime: Bool = false) {
         guard streak > 0 && streak % 5 == 0 else { return }
 
         if healedLife {
             playAlternating(group: "heal", choices: [.healA, .healB])
+            return
+        }
+
+        if addedBonusTime {
+            playAlternating(group: "bonusTime", choices: [.bonusTimeA, .bonusTimeB])
             return
         }
 

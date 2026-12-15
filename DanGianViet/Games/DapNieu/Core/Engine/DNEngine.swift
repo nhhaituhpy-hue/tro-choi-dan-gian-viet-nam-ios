@@ -187,25 +187,41 @@ enum DNEngine {
                 state.players[pIdx].bestStreak = streak
             }
 
-            // Kiểm tra mốc hồi mạng: đập trúng liên tiếp mỗi 10 cái -> hồi +1 mạng (nếu chưa đầy 3 mạng)!
+            // Kiểm tra mốc thưởng chuỗi 10:
+            // - Chế độ Theo Mạng: hồi +1 mạng (hoặc +20đ nếu đã đầy 3 mạng)
+            // - Chế độ 1 Phút: cộng dồn thêm +10 giây!
             var healedLife = false
             var streakTenBonus = 0
-            if rule == .lives && streak > 0 && (streak % DNPlayRule.healStreakStep == 0) {
-                if state.players[pIdx].lives < DNPlayRule.maxLives {
-                    state.players[pIdx].lives += 1
-                    healedLife = true
-                } else {
-                    streakTenBonus = 20
+            var bonusSecondsAdded: Double = 0
+            if streak > 0 && (streak % DNPlayRule.healStreakStep == 0) {
+                if rule == .lives {
+                    if state.players[pIdx].lives < DNPlayRule.maxLives {
+                        state.players[pIdx].lives += 1
+                        healedLife = true
+                    } else {
+                        streakTenBonus = 20
+                    }
+                } else if rule == .timed60s {
+                    bonusSecondsAdded = DNPlayRule.timedBonusSeconds
+                    state.timeRemainingSeconds += bonusSecondsAdded
                 }
             }
 
             let remainingUnbroken = state.pots.contains { !$0.isBroken }
 
             if pot.kind == .straw {
-                let headline = healedLife ? "NIÊU RƠM • HỒI +1 ❤️!" : "BỤP! NIÊU RƠM!"
-                let subtitle = healedLife
-                    ? "Trúng \(streak) niêu liên tiếp — tự hồi thêm 1 mạng!"
-                    : "Bên trong toàn rơm thôi! Không mất mạng đâu, đập tiếp nhé!"
+                let headline: String
+                let subtitle: String
+                if healedLife {
+                    headline = "NIÊU RƠM • HỒI +1 ❤️!"
+                    subtitle = "Trúng \(streak) niêu liên tiếp — tự hồi thêm 1 mạng!"
+                } else if bonusSecondsAdded > 0 {
+                    headline = "NIÊU RƠM • +10 GIÂY!"
+                    subtitle = "Trúng \(streak) niêu liên tiếp — cộng thêm +10 giây!"
+                } else {
+                    headline = "BỤP! NIÊU RƠM!"
+                    subtitle = "Bên trong toàn rơm thôi! Không mất mạng đâu, đập tiếp nhé!"
+                }
                 outcome = DNSwingOutcome(
                     playerId: state.players[pIdx].id,
                     strikerX: strikerX,
@@ -217,6 +233,7 @@ enum DNEngine {
                     newStreak: streak,
                     lostLife: false,
                     healedLife: healedLife,
+                    bonusSecondsAdded: bonusSecondsAdded,
                     headline: headline,
                     subtitle: subtitle,
                     waveCleared: !remainingUnbroken
@@ -240,6 +257,8 @@ enum DNEngine {
                 let headline: String
                 if healedLife {
                     headline = "HỒI +1 ❤️! +\(totalPoints)"
+                } else if bonusSecondsAdded > 0 {
+                    headline = "CỘNG +10 GIÂY! +\(totalPoints)"
                 } else if pot.kind == .gold {
                     headline = "KHO BÁU VÀNG! +\(totalPoints)"
                 } else if isBullseye {
@@ -251,13 +270,15 @@ enum DNEngine {
                 var subParts: [String] = []
                 if healedLife {
                     subParts.append("Trúng \(streak) cái liên tiếp — hồi 1 mạng!")
+                } else if bonusSecondsAdded > 0 {
+                    subParts.append("Trúng \(streak) cái liên tiếp — cộng dồn +10 giây!")
                 } else if streakTenBonus > 0 {
                     subParts.append("Chuỗi \(streak) siêu đỉnh (+20đ)!")
                 }
                 if let gift = pot.gift {
                     subParts.append("Quà: \(gift.displayName)")
                 }
-                if streak >= 2 && !healedLife && streakTenBonus == 0 {
+                if streak >= 2 && !healedLife && bonusSecondsAdded == 0 && streakTenBonus == 0 {
                     subParts.append("Chuỗi x\(streak)")
                 }
 
@@ -272,6 +293,7 @@ enum DNEngine {
                     newStreak: streak,
                     lostLife: false,
                     healedLife: healedLife,
+                    bonusSecondsAdded: bonusSecondsAdded,
                     headline: headline,
                     subtitle: subParts.joined(separator: " • "),
                     waveCleared: !remainingUnbroken
@@ -310,6 +332,7 @@ enum DNEngine {
                 newStreak: 0,
                 lostLife: lostLife,
                 healedLife: false,
+                bonusSecondsAdded: 0,
                 headline: headline,
                 subtitle: subtitle,
                 waveCleared: false
