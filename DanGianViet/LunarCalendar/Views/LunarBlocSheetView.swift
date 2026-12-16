@@ -100,58 +100,62 @@ struct LunarBlocSheetView: View {
     }
 
     private var nextInfo: VietnameseCalendarDayInfo {
-        cachedNextInfo ?? VietnameseLunarCalendar.dayInfo(for: dayInfo.solar.addingDays(1))
+        let targetJD = dayInfo.solar.julianDay + 1
+        if let cached = cachedNextInfo, cached.solar.julianDay == targetJD {
+            return cached
+        }
+        return VietnameseLunarCalendar.dayInfo(for: dayInfo.solar.addingDays(1))
     }
 
     private var prevInfo: VietnameseCalendarDayInfo {
-        cachedPrevInfo ?? VietnameseLunarCalendar.dayInfo(for: dayInfo.solar.addingDays(-1))
+        let targetJD = dayInfo.solar.julianDay - 1
+        if let cached = cachedPrevInfo, cached.solar.julianDay == targetJD {
+            return cached
+        }
+        return VietnameseLunarCalendar.dayInfo(for: dayInfo.solar.addingDays(-1))
     }
 
     var body: some View {
         GeometryReader { geo in
             let w = geo.size.width
             let h = geo.size.height
+            let resolvedNextInfo = nextInfo
+            let resolvedPrevInfo = prevInfo
 
             ZStack(alignment: .top) {
-                // 1. TỜ NỀN NẰM DƯỚI (hiện sẵn ngày mai khi đang lật lên, hoặc hiện ngày hiện tại khi đứng yên / lật xuống)
-                if flipMode == .forward {
-                    VintageBlocLeafView(
-                        info: nextInfo,
-                        width: w,
-                        height: h,
-                        compact: compact,
-                        offsetStampValue: offsetFromToday + 1,
-                        isUnderneath: true
-                    )
-                    .equatable()
-                } else {
-                    VintageBlocLeafView(
-                        info: dayInfo,
-                        width: w,
-                        height: h,
-                        compact: compact,
-                        offsetStampValue: offsetFromToday,
-                        isUnderneath: flipMode == .backward
-                    )
-                    .equatable()
-                }
+                // 1. TỜ NGÀY MAI NẰM SẴN BÊN DƯỚI (luôn chuẩn bị sẵn đúng ngày +1 để lộ ra ngay khi vuốt lên dù chỉ 1 chút)
+                VintageBlocLeafView(
+                    info: resolvedNextInfo,
+                    width: w,
+                    height: h,
+                    compact: compact,
+                    offsetStampValue: offsetFromToday + 1,
+                    isUnderneath: true
+                )
+                .equatable()
+                .opacity(flipMode == .forward ? 1 : 0)
+                .transaction { $0.animation = nil }
+                .allowsHitTesting(false)
+                .zIndex(0)
 
-                // 2. TỜ ĐANG XÉ / LẬT 3D (được rasterize thành 1 texture GPU duy nhất -> xoay 3D mượt 60/120Hz!)
-                if flipMode == .forward {
+                // 2. TỜ NGÀY HIỆN TẠI (đứng yên khi idle, xoay 3D lật lên khi vuốt tới, hoặc làm nền tối nhẹ khi gập tờ hôm qua xuống)
+                VintageBlocLeafView(
+                    info: dayInfo,
+                    width: w,
+                    height: h,
+                    compact: compact,
+                    offsetStampValue: offsetFromToday,
+                    isUnderneath: flipMode == .backward
+                )
+                .equatable()
+                .modifier(BlocPageFlipModifier(angle: flipMode == .forward ? flipAngle : 0.0))
+                .allowsHitTesting(false)
+                .zIndex(1)
+
+                // 3. TỜ NGÀY HÔM QUA GẬP TỪ TRÊN XUỐNG (chỉ hiện khi vuốt xuống / bấm Hôm trước)
+                if flipMode == .backward {
                     VintageBlocLeafView(
-                        info: dayInfo,
-                        width: w,
-                        height: h,
-                        compact: compact,
-                        offsetStampValue: offsetFromToday,
-                        isUnderneath: false
-                    )
-                    .equatable()
-                    .modifier(BlocPageFlipModifier(angle: flipAngle))
-                    .allowsHitTesting(false)
-                } else if flipMode == .backward {
-                    VintageBlocLeafView(
-                        info: prevInfo,
+                        info: resolvedPrevInfo,
                         width: w,
                         height: h,
                         compact: compact,
@@ -161,32 +165,37 @@ struct LunarBlocSheetView: View {
                     .equatable()
                     .modifier(BlocPageFlipModifier(angle: flipAngle))
                     .allowsHitTesting(false)
+                    .zIndex(2)
                 }
             }
             .frame(width: w, height: h)
             .contentShape(Rectangle())
             .gesture(
-                DragGesture(minimumDistance: 10)
+                DragGesture(minimumDistance: 6)
                     .onChanged { value in
                         guard !isCommitting else { return }
+                        pendingWorkItem?.cancel()
+                        pendingWorkItem = nil
+
                         let dy = -value.translation.height // > 0: vuốt lên sang ngày mai
                         let dx = -value.translation.width  // > 0: vuốt sang trái sang ngày mai
                         let primary = abs(dy) >= abs(dx) ? dy : dx
+                        let dragSpan = max(140.0, Double(h) * 0.56)
 
-                        if primary > 4 {
+                        if primary > 1 {
                             if flipMode != .forward {
                                 flipMode = .forward
                             }
-                            let dragSpan = max(140.0, Double(h) * 0.56)
                             let ratio = min(1.0, max(0.0, Double(primary) / dragSpan))
                             flipAngle = ratio * 84.0
-                        } else if primary < -4 {
+                        } else if primary < -1 {
                             if flipMode != .backward {
                                 flipMode = .backward
                             }
-                            let dragSpan = max(140.0, Double(h) * 0.56)
                             let ratio = min(1.0, max(0.0, Double(-primary) / dragSpan))
                             flipAngle = max(6.0, 110.0 - ratio * 104.0)
+                        } else if flipMode == .forward {
+                            flipAngle = 0.0
                         }
                     }
                     .onEnded { value in
@@ -285,10 +294,14 @@ struct LunarBlocSheetView: View {
             flipAngle = 112.0
         }
 
+        let newCurrent = nextInfo
+        let oldCurrent = dayInfo
         let work = DispatchWorkItem {
             var t = Transaction()
             t.disablesAnimations = true
             withTransaction(t) {
+                cachedPrevInfo = oldCurrent
+                cachedNextInfo = VietnameseLunarCalendar.dayInfo(for: newCurrent.solar.addingDays(1))
                 onStepDay(1)
                 flipMode = .idle
                 flipAngle = 0.0
@@ -312,10 +325,14 @@ struct LunarBlocSheetView: View {
             flipAngle = 0.0
         }
 
+        let newCurrent = prevInfo
+        let oldCurrent = dayInfo
         let work = DispatchWorkItem {
             var t = Transaction()
             t.disablesAnimations = true
             withTransaction(t) {
+                cachedNextInfo = oldCurrent
+                cachedPrevInfo = VietnameseLunarCalendar.dayInfo(for: newCurrent.solar.addingDays(-1))
                 onStepDay(-1)
                 flipMode = .idle
                 flipAngle = 0.0
