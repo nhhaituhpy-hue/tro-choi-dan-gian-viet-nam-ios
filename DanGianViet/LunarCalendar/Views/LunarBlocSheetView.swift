@@ -22,21 +22,90 @@ enum VintageBlocPalette {
     }
 }
 
+/// Hiệu ứng xoay tờ lịch 3D nội suy mượt ở mọi khung hình (60/120Hz) quanh rãnh xé mép trên.
+private struct BlocPageFlipModifier: ViewModifier, Animatable {
+    var angle: Double
+
+    var animatableData: Double {
+        get { angle }
+        set { angle = newValue }
+    }
+
+    func body(content: Content) -> some View {
+        let clamped = max(0.0, min(115.0, angle))
+        let curlDarkness = sin(min(1.0, clamped / 95.0) * .pi) * 0.22
+        let fadeAlpha = clamped <= 74.0 ? 1.0 : max(0.0, 1.0 - (clamped - 74.0) / 38.0)
+
+        return content
+            .overlay(
+                LinearGradient(
+                    colors: [Color.clear, Color.black.opacity(curlDarkness)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .allowsHitTesting(false)
+            )
+            .rotation3DEffect(
+                .degrees(clamped),
+                axis: (x: 1, y: 0.04, z: 0),
+                anchor: .top,
+                anchorZ: 0,
+                perspective: 0.42
+            )
+            .opacity(fadeAlpha)
+    }
+}
+
 /// Tờ Lịch Bloc Việt Nam cổ điển (giấy bãi bằng, mực xanh chàm / đỏ son, dải Tháng Việt–Anh + số ngày trong năm,
 /// số ngày Dương lịch cực lớn, dải Thứ chữ T có trục chữ Hán dọc 星期一..日, cột Âm lịch tiếng Việt & chữ Hán cổ điển)
-/// kèm hiệu ứng xé/lật tờ 3D mượt mà.
+/// với hiệu ứng vuốt lật 3D mượt mà cả hai chiều lên (ngày mai) và xuống (hôm qua).
 struct LunarBlocSheetView: View {
+    private enum FlipMode: Equatable {
+        case idle
+        case forward   // Vuốt lên / bấm tới -> xé tờ hiện tại lên trên để lộ ngày hôm sau bên dưới
+        case backward  // Vuốt xuống / bấm lùi -> gập tờ ngày hôm trước từ trên xuống phủ lên tờ hiện tại
+    }
+
     let dayInfo: VietnameseCalendarDayInfo
     let isToday: Bool
     let offsetFromToday: Int
     let compact: Bool
+    let externalFlipTrigger: Int
+    let externalFlipDelta: Int
     let onStepDay: (Int) -> Void
 
-    @State private var departingInfo: VietnameseCalendarDayInfo? = nil
-    @State private var flipProgress: CGFloat = 0
-    @State private var flipDirection: Int = 1 // +1: xé/lật lên xem ngày tới, -1: gập xuống xem ngày trước
-    @State private var dragProgress: CGFloat = 0
-    @State private var isAnimatingFlip = false
+    @State private var flipMode: FlipMode = .idle
+    @State private var flipAngle: Double = 0.0
+    @State private var isCommitting: Bool = false
+    @State private var cachedNextInfo: VietnameseCalendarDayInfo? = nil
+    @State private var cachedPrevInfo: VietnameseCalendarDayInfo? = nil
+    @State private var pendingWorkItem: DispatchWorkItem? = nil
+
+    init(
+        dayInfo: VietnameseCalendarDayInfo,
+        isToday: Bool,
+        offsetFromToday: Int,
+        compact: Bool,
+        externalFlipTrigger: Int = 0,
+        externalFlipDelta: Int = 0,
+        onStepDay: @escaping (Int) -> Void
+    ) {
+        self.dayInfo = dayInfo
+        self.isToday = isToday
+        self.offsetFromToday = offsetFromToday
+        self.compact = compact
+        self.externalFlipTrigger = externalFlipTrigger
+        self.externalFlipDelta = externalFlipDelta
+        self.onStepDay = onStepDay
+    }
+
+    private var nextInfo: VietnameseCalendarDayInfo {
+        cachedNextInfo ?? VietnameseLunarCalendar.dayInfo(for: dayInfo.solar.addingDays(1))
+    }
+
+    private var prevInfo: VietnameseCalendarDayInfo {
+        cachedPrevInfo ?? VietnameseLunarCalendar.dayInfo(for: dayInfo.solar.addingDays(-1))
+    }
 
     var body: some View {
         GeometryReader { geo in
@@ -44,146 +113,264 @@ struct LunarBlocSheetView: View {
             let h = geo.size.height
 
             ZStack(alignment: .top) {
-                // Tờ nền nằm ngay dưới (lộ ra khi tờ trên bị xé lật lên)
-                vintageBlocLeaf(
-                    info: (isAnimatingFlip && flipDirection < 0 && departingInfo != nil)
-                        ? (departingInfo ?? dayInfo)
-                        : dayInfo,
-                    width: w,
-                    height: h,
-                    isUnderneath: isAnimatingFlip || dragProgress > 0.02,
-                    showOffsetStamp: !isToday
-                )
-
-                // Tờ đang lật 3D quanh mép rãnh xé phía trên
-                if isAnimatingFlip, let animInfo = (flipDirection > 0 ? departingInfo : Optional(dayInfo)) {
-                    let angle: Double = flipDirection > 0
-                        ? Double(flipProgress) * 108.0
-                        : Double(1.0 - flipProgress) * 108.0
-                    let opacityVal: Double = flipDirection > 0
-                        ? max(0.0, 1.0 - Double(max(0, flipProgress - 0.55)) * 2.2)
-                        : min(1.0, Double(flipProgress) * 2.4 + 0.18)
-
-                    vintageBlocLeaf(
-                        info: animInfo,
+                // 1. TỜ NỀN NẰM DƯỚI (hiện sẵn ngày mai khi đang lật lên, hoặc hiện ngày hiện tại khi đứng yên / lật xuống)
+                if flipMode == .forward {
+                    VintageBlocLeafView(
+                        info: nextInfo,
                         width: w,
                         height: h,
-                        isUnderneath: false,
-                        showOffsetStamp: false
+                        compact: compact,
+                        offsetStampValue: offsetFromToday + 1,
+                        isUnderneath: true
                     )
-                    .overlay(
-                        LinearGradient(
-                            colors: [
-                                Color.black.opacity(0.0),
-                                Color.black.opacity(0.24 * Double(sin(min(1.0, flipProgress) * .pi)))
-                            ],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                        .allowsHitTesting(false)
-                    )
-                    .rotation3DEffect(
-                        .degrees(angle),
-                        axis: (x: 1, y: 0.05, z: 0),
-                        anchor: .top,
-                        anchorZ: 0,
-                        perspective: 0.44
-                    )
-                    .opacity(opacityVal)
-                    .allowsHitTesting(false)
-                } else if dragProgress > 0.005 {
-                    // Tờ lịch đang được tay kéo lật trực tiếp
-                    vintageBlocLeaf(
+                    .equatable()
+                } else {
+                    VintageBlocLeafView(
                         info: dayInfo,
                         width: w,
                         height: h,
-                        isUnderneath: false,
-                        showOffsetStamp: !isToday
+                        compact: compact,
+                        offsetStampValue: offsetFromToday,
+                        isUnderneath: flipMode == .backward
                     )
-                    .rotation3DEffect(
-                        .degrees(Double(dragProgress) * 60.0),
-                        axis: (x: 1, y: 0.05, z: 0),
-                        anchor: .top,
-                        anchorZ: 0,
-                        perspective: 0.45
+                    .equatable()
+                }
+
+                // 2. TỜ ĐANG XÉ / LẬT 3D (được rasterize thành 1 texture GPU duy nhất -> xoay 3D mượt 60/120Hz!)
+                if flipMode == .forward {
+                    VintageBlocLeafView(
+                        info: dayInfo,
+                        width: w,
+                        height: h,
+                        compact: compact,
+                        offsetStampValue: offsetFromToday,
+                        isUnderneath: false
                     )
-                    .shadow(color: Color.black.opacity(0.30 * Double(dragProgress)), radius: 10, y: 8)
+                    .equatable()
+                    .modifier(BlocPageFlipModifier(angle: flipAngle))
+                    .allowsHitTesting(false)
+                } else if flipMode == .backward {
+                    VintageBlocLeafView(
+                        info: prevInfo,
+                        width: w,
+                        height: h,
+                        compact: compact,
+                        offsetStampValue: offsetFromToday - 1,
+                        isUnderneath: false
+                    )
+                    .equatable()
+                    .modifier(BlocPageFlipModifier(angle: flipAngle))
                     .allowsHitTesting(false)
                 }
             }
             .frame(width: w, height: h)
             .contentShape(Rectangle())
             .gesture(
-                DragGesture(minimumDistance: 16)
+                DragGesture(minimumDistance: 10)
                     .onChanged { value in
-                        guard !isAnimatingFlip else { return }
-                        let dy = -value.translation.height
-                        let dx = -value.translation.width
+                        guard !isCommitting else { return }
+                        let dy = -value.translation.height // > 0: vuốt lên sang ngày mai
+                        let dx = -value.translation.width  // > 0: vuốt sang trái sang ngày mai
                         let primary = abs(dy) >= abs(dx) ? dy : dx
-                        if primary > 0 {
-                            dragProgress = min(1.0, max(0.0, primary / 130.0))
-                        } else {
-                            dragProgress = 0
+
+                        if primary > 4 {
+                            if flipMode != .forward {
+                                flipMode = .forward
+                            }
+                            let dragSpan = max(140.0, Double(h) * 0.56)
+                            let ratio = min(1.0, max(0.0, Double(primary) / dragSpan))
+                            flipAngle = ratio * 84.0
+                        } else if primary < -4 {
+                            if flipMode != .backward {
+                                flipMode = .backward
+                            }
+                            let dragSpan = max(140.0, Double(h) * 0.56)
+                            let ratio = min(1.0, max(0.0, Double(-primary) / dragSpan))
+                            flipAngle = max(6.0, 110.0 - ratio * 104.0)
                         }
                     }
                     .onEnded { value in
-                        guard !isAnimatingFlip else { return }
+                        guard !isCommitting else { return }
                         let dy = -value.translation.height
                         let dx = -value.translation.width
                         let primary = abs(dy) >= abs(dx) ? dy : dx
-                        withAnimation(.easeOut(duration: 0.16)) {
-                            dragProgress = 0
-                        }
-                        if primary > 42 {
-                            triggerAnimatedStep(1)
-                        } else if primary < -42 {
-                            triggerAnimatedStep(-1)
+                        let predDy = -value.predictedEndTranslation.height
+                        let predDx = -value.predictedEndTranslation.width
+                        let predictedPrimary = abs(predDy) >= abs(predDx) ? predDy : predDx
+
+                        switch flipMode {
+                        case .forward:
+                            if flipAngle >= 20.0 || primary > 36 || predictedPrimary > 85 {
+                                finishForwardFlip(fromCurrentAngle: flipAngle)
+                            } else {
+                                cancelFlipBackToIdle(targetAngle: 0.0)
+                            }
+
+                        case .backward:
+                            if flipAngle <= 90.0 || primary < -36 || predictedPrimary < -85 {
+                                finishBackwardFlip(fromCurrentAngle: flipAngle)
+                            } else {
+                                cancelFlipBackToIdle(targetAngle: 112.0)
+                            }
+
+                        case .idle:
+                            if primary > 32 || predictedPrimary > 85 {
+                                startProgrammaticFlip(delta: 1)
+                            } else if primary < -32 || predictedPrimary < -85 {
+                                startProgrammaticFlip(delta: -1)
+                            }
                         }
                     }
             )
             .shadow(color: Color.black.opacity(0.55), radius: 14, y: 7)
         }
+        .onAppear {
+            prefetchAdjacentDays(around: dayInfo.solar)
+        }
         .onChange(of: dayInfo.solar.julianDay) { _ in
-            if !isAnimatingFlip {
-                departingInfo = nil
+            prefetchAdjacentDays(around: dayInfo.solar)
+        }
+        .onChange(of: externalFlipTrigger) { _ in
+            guard externalFlipDelta != 0 else { return }
+            startProgrammaticFlip(delta: externalFlipDelta)
+        }
+    }
+
+    // MARK: - Pre-compute ngày kế tiếp / ngày trước (0 độ trễ khi bắt đầu vuốt)
+
+    private func prefetchAdjacentDays(around solar: SolarDate) {
+        cachedNextInfo = VietnameseLunarCalendar.dayInfo(for: solar.addingDays(1))
+        cachedPrevInfo = VietnameseLunarCalendar.dayInfo(for: solar.addingDays(-1))
+    }
+
+    // MARK: - Động cơ hoàn tất lật tờ (nối tiếp mượt từ góc tay kéo hiện tại, không giật ngược về 0!)
+
+    private func startProgrammaticFlip(delta: Int) {
+        guard delta != 0, !isCommitting else { return }
+        pendingWorkItem?.cancel()
+
+        if delta > 0 {
+            var t = Transaction()
+            t.disablesAnimations = true
+            withTransaction(t) {
+                flipMode = .forward
+                flipAngle = 0.0
+            }
+            DispatchQueue.main.async {
+                finishForwardFlip(fromCurrentAngle: 0.0)
+            }
+        } else {
+            var t = Transaction()
+            t.disablesAnimations = true
+            withTransaction(t) {
+                flipMode = .backward
+                flipAngle = 110.0
+            }
+            DispatchQueue.main.async {
+                finishBackwardFlip(fromCurrentAngle: 110.0)
             }
         }
     }
 
-    func triggerAnimatedStep(_ delta: Int) {
-        guard delta != 0, !isAnimatingFlip else { return }
+    private func finishForwardFlip(fromCurrentAngle current: Double) {
+        guard !isCommitting else { return }
+        isCommitting = true
+        pendingWorkItem?.cancel()
+        playFlipFeedback()
+
+        let remainingRatio = max(0.25, min(1.0, (112.0 - current) / 112.0))
+        let duration = 0.16 + 0.18 * remainingRatio
+
+        withAnimation(.easeOut(duration: duration)) {
+            flipAngle = 112.0
+        }
+
+        let work = DispatchWorkItem {
+            var t = Transaction()
+            t.disablesAnimations = true
+            withTransaction(t) {
+                onStepDay(1)
+                flipMode = .idle
+                flipAngle = 0.0
+                isCommitting = false
+            }
+        }
+        pendingWorkItem = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + duration + 0.015, execute: work)
+    }
+
+    private func finishBackwardFlip(fromCurrentAngle current: Double) {
+        guard !isCommitting else { return }
+        isCommitting = true
+        pendingWorkItem?.cancel()
+        playFlipFeedback()
+
+        let remainingRatio = max(0.25, min(1.0, current / 110.0))
+        let duration = 0.16 + 0.18 * remainingRatio
+
+        withAnimation(.easeOut(duration: duration)) {
+            flipAngle = 0.0
+        }
+
+        let work = DispatchWorkItem {
+            var t = Transaction()
+            t.disablesAnimations = true
+            withTransaction(t) {
+                onStepDay(-1)
+                flipMode = .idle
+                flipAngle = 0.0
+                isCommitting = false
+            }
+        }
+        pendingWorkItem = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + duration + 0.015, execute: work)
+    }
+
+    private func cancelFlipBackToIdle(targetAngle: Double) {
+        pendingWorkItem?.cancel()
+        withAnimation(.easeOut(duration: 0.20)) {
+            flipAngle = targetAngle
+        }
+        let work = DispatchWorkItem {
+            var t = Transaction()
+            t.disablesAnimations = true
+            withTransaction(t) {
+                flipMode = .idle
+                flipAngle = 0.0
+            }
+        }
+        pendingWorkItem = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.21, execute: work)
+    }
+
+    private func playFlipFeedback() {
         #if os(iOS)
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
         #endif
         HubFluteBGMPlayer.shared.playUITap()
+    }
+}
 
-        departingInfo = dayInfo
-        flipDirection = delta > 0 ? 1 : -1
-        flipProgress = 0
-        isAnimatingFlip = true
+// MARK: - Tờ Lịch Bloc Tĩnh Được Rasterize Trên GPU (Equatable + drawingGroup)
 
-        onStepDay(delta)
+private struct VintageBlocLeafView: View, Equatable {
+    let info: VietnameseCalendarDayInfo
+    let width: CGFloat
+    let height: CGFloat
+    let compact: Bool
+    let offsetStampValue: Int
+    let isUnderneath: Bool
 
-        withAnimation(.timingCurve(0.24, 0.84, 0.34, 1.0, duration: 0.42)) {
-            flipProgress = 1.0
-        }
-
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.44) {
-            isAnimatingFlip = false
-            departingInfo = nil
-            flipProgress = 0
-        }
+    static func == (lhs: VintageBlocLeafView, rhs: VintageBlocLeafView) -> Bool {
+        lhs.info.solar.julianDay == rhs.info.solar.julianDay
+            && lhs.offsetStampValue == rhs.offsetStampValue
+            && lhs.compact == rhs.compact
+            && lhs.isUnderneath == rhs.isUnderneath
+            && abs(lhs.width - rhs.width) < 0.5
+            && abs(lhs.height - rhs.height) < 0.5
     }
 
-    // MARK: - Tờ Lịch Bloc Giấy Bãi Bằng Cổ Điển
-
-    private func vintageBlocLeaf(
-        info: VietnameseCalendarDayInfo,
-        width: CGFloat,
-        height: CGFloat,
-        isUnderneath: Bool,
-        showOffsetStamp: Bool
-    ) -> some View {
+    var body: some View {
         let ink = VintageBlocPalette.ink(for: info)
         let reverse = VintageBlocPalette.reversePaper
         let padX: CGFloat = max(4, min(10, width * 0.025))
@@ -195,7 +382,7 @@ struct LunarBlocSheetView: View {
         let hanziBigSize: CGFloat = max(compact ? 22 : 31, min(compact ? 33 : 48, height * 0.125))
         let bottomSectionH: CGFloat = max(compact ? 74 : 112, height * 0.325)
 
-        return ZStack(alignment: .top) {
+        ZStack(alignment: .top) {
             // Nền giấy bãi bằng có vân giấy, nếp gấp nhẹ & vết thời gian tinh tế
             VintageNewsprintPaperBackground(seed: info.solar.julianDay)
 
@@ -214,7 +401,6 @@ struct LunarBlocSheetView: View {
 
                 // 1. DẢI NGANG TRÊN: THÁNG VIỆT • (SỐ NGÀY TRONG NĂM) • ENGLISH MONTH
                 ZStack {
-                    // Dải mực đặc + viền kẻ mảnh trên dưới kiểu in typo cũ
                     VStack(spacing: 1.5) {
                         Rectangle().fill(ink.opacity(0.85)).frame(height: 1)
                         Rectangle().fill(ink.opacity(0.92)).frame(height: max(14, topBarH - 5))
@@ -230,7 +416,6 @@ struct LunarBlocSheetView: View {
                             .minimumScaleFactor(0.65)
                             .frame(maxWidth: .infinity)
 
-                        // Huy hiệu tròn trắng giấy ở chính giữa ghi số thứ tự ngày trong năm (VD: 251)
                         ZStack {
                             Circle()
                                 .fill(VintageBlocPalette.paperTop)
@@ -267,7 +452,6 @@ struct LunarBlocSheetView: View {
                     VStack(spacing: compact ? 1 : 3) {
                         Spacer(minLength: 0)
 
-                        // Số ngày Dương lịch khổng lồ đậm nét như chữ in chì trên tờ lịch cũ
                         Text("\(info.solar.day)")
                             .font(.system(size: bigNumSize, weight: .black, design: .rounded))
                             .foregroundStyle(ink.opacity(0.92))
@@ -275,18 +459,16 @@ struct LunarBlocSheetView: View {
                             .lineLimit(1)
                             .minimumScaleFactor(0.55)
                             .padding(.vertical, compact ? -6 : -10)
-                            .contentTransition(.numericText(countsDown: flipDirection < 0))
 
-                        // Dải thông tin giữa tờ lịch (Tiết khí / Ngày lễ / Ca dao / Hoàng đạo)
                         VStack(spacing: compact ? 1.5 : 2.5) {
-                            Text(middleHeadline(for: info))
+                            Text(middleHeadline)
                                 .font(.system(size: compact ? 9 : 12, weight: .black, design: .serif))
                                 .tracking(0.6)
                                 .foregroundStyle(ink.opacity(0.92))
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.72)
 
-                            Text(middleDescription(for: info))
+                            Text(middleDescription)
                                 .font(.system(size: compact ? 8 : 10.5, weight: .medium, design: .serif))
                                 .foregroundStyle(ink.opacity(0.86))
                                 .multilineTextAlignment(.center)
@@ -294,12 +476,11 @@ struct LunarBlocSheetView: View {
                                 .minimumScaleFactor(0.74)
                                 .padding(.horizontal, compact ? 8 : 14)
 
-                            // Dòng chân khối giữa (tương tự dòng NƯỚC LỚN • Vũng Tàu trong ảnh mẫu)
                             HStack(spacing: 4) {
                                 Text(info.auspiciousStatus.isHoangDao ? "HOÀNG ĐẠO" : "HẮC ĐẠO")
                                     .font(.system(size: compact ? 7.5 : 9.5, weight: .black, design: .serif))
                                 Text("•")
-                                Text(topGoodHoursSummary(info))
+                                Text(topGoodHoursSummary)
                                     .font(.system(size: compact ? 7.5 : 9.5, weight: .semibold, design: .serif))
                                     .lineLimit(1)
                                     .minimumScaleFactor(0.72)
@@ -312,9 +493,8 @@ struct LunarBlocSheetView: View {
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-                    // Con dấu mực nhỏ góc trên trái khi người dùng đang lật xem trước/sau ngày hôm nay
-                    if showOffsetStamp && offsetFromToday != 0 {
-                        Text(offsetFromToday > 0 ? "+\(offsetFromToday) NGÀY" : "\(offsetFromToday) NGÀY")
+                    if offsetStampValue != 0 {
+                        Text(offsetStampValue > 0 ? "+\(offsetStampValue) NGÀY" : "\(offsetStampValue) NGÀY")
                             .font(.system(size: compact ? 7.5 : 9.5, weight: .black, design: .rounded))
                             .foregroundStyle(VintageBlocPalette.vermilionInk)
                             .padding(.horizontal, 5)
@@ -344,7 +524,6 @@ struct LunarBlocSheetView: View {
                             .minimumScaleFactor(0.7)
                             .frame(maxWidth: .infinity)
 
-                        // Biểu tượng sách mở & mặt trời / bánh xe cổ điển ngay đỉnh trụ chữ T (giống ảnh mẫu!)
                         VintageCalendarCenterEmblem(size: midBarH * 0.86, ink: ink, paper: reverse)
                             .frame(width: pillarW)
 
@@ -378,7 +557,6 @@ struct LunarBlocSheetView: View {
 
                         Spacer(minLength: 0)
 
-                        // Con giáp ngày (in mực đơn sắc) + Số ngày Âm lịch cỡ lớn
                         HStack(alignment: .center, spacing: compact ? 4 : 7) {
                             VintageZodiacInkSeal(
                                 chiIndex: info.dayChiIndex,
@@ -391,7 +569,6 @@ struct LunarBlocSheetView: View {
                                 .foregroundStyle(ink.opacity(0.94))
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.65)
-                                .contentTransition(.numericText(countsDown: flipDirection < 0))
                         }
 
                         Spacer(minLength: 0)
@@ -412,7 +589,7 @@ struct LunarBlocSheetView: View {
                     .padding(.horizontal, compact ? 3 : 6)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-                    // TRỤ MỰC DỌC Ở CHÍNH GIỮA: 星期一 ... 星期日 (nối liền với dải Thứ phía trên thành chữ T!)
+                    // TRỤ MỰC DỌC Ở CHÍNH GIỮA: 星期一 ... 星期日
                     VStack(spacing: compact ? 2 : 5) {
                         Spacer(minLength: 0)
                         ForEach(Array(info.solar.hanziWeekdayChars.enumerated()), id: \.offset) { _, ch in
@@ -427,7 +604,7 @@ struct LunarBlocSheetView: View {
                     .frame(maxHeight: .infinity)
                     .background(ink.opacity(0.92))
 
-                    // CỘT PHẢI: ÂM LỊCH CHỮ HÁN CỔ ĐIỂN (đọc từ phải sang trái y như tờ lịch 1990!)
+                    // CỘT PHẢI: ÂM LỊCH CHỮ HÁN CỔ ĐIỂN (đọc từ phải sang trái)
                     VStack(spacing: compact ? 1 : 2.5) {
                         Text(info.hanziYearMonthLineRTL)
                             .font(.system(size: compact ? 8.5 : 11.5, weight: .bold, design: .serif))
@@ -444,7 +621,6 @@ struct LunarBlocSheetView: View {
 
                         Spacer(minLength: 0)
 
-                        // Ngày âm lịch bằng nét bút lông Hán Thư cỡ lớn (VD: 十二 / 八初)
                         Text(info.hanziLunarDayRTL)
                             .font(CTCalligraphyFont.hanThu(size: hanziBigSize))
                             .foregroundStyle(ink.opacity(0.94))
@@ -476,7 +652,7 @@ struct LunarBlocSheetView: View {
             .padding(.bottom, compact ? 5 : 8)
             .frame(width: width, height: height)
 
-            // Đường gập giấy ngang cổ điển ở giữa tờ lịch (rất nhẹ, tạo chiều sâu tờ giấy thật)
+            // Đường gập giấy ngang cổ điển ở giữa tờ lịch
             VStack(spacing: 0) {
                 Spacer()
                 Rectangle()
@@ -526,10 +702,12 @@ struct LunarBlocSheetView: View {
             RoundedRectangle(cornerRadius: 6, style: .continuous)
                 .strokeBorder(VintageBlocPalette.creaseShadow.opacity(0.35), lineWidth: 1)
         )
-        .brightness(isUnderneath ? -0.05 : 0)
+        .brightness(isUnderneath ? -0.04 : 0)
+        // Hợp nhất toàn bộ tờ giấy (Canvas + chữ + con dấu) thành 1 texture Metal trên GPU -> xoay 3D mượt tuyệt đối!
+        .drawingGroup()
     }
 
-    private func middleHeadline(for info: VietnameseCalendarDayInfo) -> String {
+    private var middleHeadline: String {
         if let holiday = info.primaryHoliday {
             return holiday.title.uppercased()
         }
@@ -539,14 +717,14 @@ struct LunarBlocSheetView: View {
         return info.solarTerm.uppercased()
     }
 
-    private func middleDescription(for info: VietnameseCalendarDayInfo) -> String {
+    private var middleDescription: String {
         if let holiday = info.primaryHoliday {
             return "Tiết \(info.solarTerm) • “\(info.proverb)”"
         }
         return "“\(info.proverb)”"
     }
 
-    private func topGoodHoursSummary(_ info: VietnameseCalendarDayInfo) -> String {
+    private var topGoodHoursSummary: String {
         let hours = info.auspiciousHours.prefix(3).map { "\($0.chiName) (\($0.timeRange))" }.joined(separator: ", ")
         return "Giờ tốt: \(hours)"
     }
@@ -569,7 +747,6 @@ private struct VintageNewsprintPaperBackground: View {
                 endPoint: .bottomTrailing
             )
 
-            // Hạt giấy & sợi giấy bãi bằng tái tạo bằng Canvas (nhẹ, sắc nét ở mọi độ phân giải)
             Canvas { ctx, size in
                 var rng = UInt64(bitPattern: Int64(seed &* 2654435761))
                 func nextUnit() -> Double {
@@ -577,7 +754,6 @@ private struct VintageNewsprintPaperBackground: View {
                     return Double((rng >> 33) & 0xFFFF) / 65535.0
                 }
 
-                // Sợi giấy mảnh
                 for _ in 0..<55 {
                     let x = nextUnit() * size.width
                     let y = nextUnit() * size.height
@@ -593,7 +769,6 @@ private struct VintageNewsprintPaperBackground: View {
                     ctx.stroke(p, with: .color(color), lineWidth: 0.65)
                 }
 
-                // Hạt lấm tấm đặc trưng của giấy in báo / giấy bãi bằng xưa
                 for _ in 0..<90 {
                     let x = nextUnit() * size.width
                     let y = nextUnit() * size.height
@@ -607,7 +782,6 @@ private struct VintageNewsprintPaperBackground: View {
             }
             .allowsHitTesting(false)
 
-            // Ánh tối nhẹ viền giấy tạo cảm giác tờ lịch cũ cầm trên tay
             RadialGradient(
                 colors: [Color.clear, VintageBlocPalette.creaseShadow.opacity(0.16)],
                 center: .center,
@@ -713,7 +887,6 @@ struct LunarMiniBlocPreview: View {
         let reverse = VintageBlocPalette.reversePaper
 
         VStack(spacing: 0) {
-            // Dải tháng trên cùng
             HStack(spacing: 2) {
                 Text("T\(dayInfo.solar.month)")
                     .font(.system(size: compact ? 6.5 : 8, weight: .black, design: .rounded))
@@ -730,20 +903,17 @@ struct LunarMiniBlocPreview: View {
             .frame(width: w, height: compact ? 13 : 16)
             .background(ink)
 
-            // Số ngày Dương lịch lớn
             Text("\(dayInfo.solar.day)")
                 .font(.system(size: compact ? 22 : 29, weight: .black, design: .rounded))
                 .foregroundStyle(ink)
                 .frame(width: w, height: compact ? 27 : 36)
 
-            // Dải Thứ chữ T
             Text(dayInfo.solar.weekdayName.uppercased())
                 .font(.system(size: compact ? 5.8 : 7.2, weight: .black, design: .rounded))
                 .foregroundStyle(reverse)
                 .frame(width: w, height: compact ? 10 : 12)
                 .background(ink)
 
-            // Chân lịch chia đôi Âm lịch + chữ Hán
             HStack(spacing: 0) {
                 Text("\(dayInfo.lunar.day)/\(dayInfo.lunar.month)")
                     .font(.system(size: compact ? 6.5 : 8.5, weight: .black, design: .rounded))

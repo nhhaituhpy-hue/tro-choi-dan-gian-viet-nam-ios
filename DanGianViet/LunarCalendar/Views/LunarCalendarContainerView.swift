@@ -232,7 +232,7 @@ struct LunarCalendarContainerView: View {
 
     private func leftBlocColumn(width: CGFloat, compact: Bool) -> some View {
         VStack(spacing: compact ? 6 : 10) {
-            AnimatedBlocContainer(
+            LunarBlocSheetView(
                 dayInfo: selectedInfo,
                 isToday: isSelectedToday,
                 offsetFromToday: offsetFromToday,
@@ -1128,96 +1128,5 @@ struct LunarCalendarContainerView: View {
         }
         displayedMonth = m
         displayedYear = min(2100, max(1900, y))
-    }
-}
-
-/// Wrapper kết nối nút bấm bên ngoài với hiệu ứng lật tờ 3D bên trong `LunarBlocSheetView`.
-private struct AnimatedBlocContainer: View {
-    let dayInfo: VietnameseCalendarDayInfo
-    let isToday: Bool
-    let offsetFromToday: Int
-    let compact: Bool
-    let externalFlipTrigger: Int
-    let externalFlipDelta: Int
-    let onStepDay: (Int) -> Void
-
-    @State private var departingInfo: VietnameseCalendarDayInfo? = nil
-    @State private var flipProgress: CGFloat = 0
-    @State private var flipDirection: Int = 1
-    @State private var isAnimating = false
-
-    var body: some View {
-        ZStack {
-            LunarBlocSheetView(
-                dayInfo: dayInfo,
-                isToday: isToday,
-                offsetFromToday: offsetFromToday,
-                compact: compact,
-                onStepDay: onStepDay
-            )
-            .opacity(isAnimating ? 0 : 1)
-
-            if isAnimating {
-                ZStack {
-                    // Tờ lịch đích nằm ngay dưới
-                    LunarBlocSheetView(
-                        dayInfo: flipDirection > 0 ? dayInfo : (departingInfo ?? dayInfo),
-                        isToday: isToday,
-                        offsetFromToday: offsetFromToday,
-                        compact: compact,
-                        onStepDay: { _ in }
-                    )
-
-                    // Tờ lịch đang xé/lật 3D quanh rãnh xé mép trên cùng
-                    let activeAngle = flipDirection > 0
-                        ? Double(flipProgress) * 106.0
-                        : Double(1.0 - flipProgress) * 106.0
-                    let activeOpacity = flipDirection > 0
-                        ? max(0.0, 1.0 - Double(max(0, flipProgress - 0.55)) * 2.2)
-                        : min(1.0, Double(flipProgress) * 2.4 + 0.15)
-
-                    LunarBlocSheetView(
-                        dayInfo: flipDirection > 0 ? (departingInfo ?? dayInfo) : dayInfo,
-                        isToday: isToday,
-                        offsetFromToday: offsetFromToday,
-                        compact: compact,
-                        onStepDay: { _ in }
-                    )
-                    .rotation3DEffect(
-                        .degrees(activeAngle),
-                        axis: (x: 1, y: 0.05, z: 0),
-                        anchor: .top,
-                        anchorZ: 0,
-                        perspective: 0.44
-                    )
-                    .opacity(activeOpacity)
-                }
-                .allowsHitTesting(false)
-            }
-        }
-        .onChange(of: externalFlipTrigger) { _ in
-            guard externalFlipDelta != 0, !isAnimating else { return }
-            #if os(iOS)
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
-            #endif
-            HubFluteBGMPlayer.shared.playUITap()
-
-            departingInfo = dayInfo
-            flipDirection = externalFlipDelta > 0 ? 1 : -1
-            flipProgress = 0
-            isAnimating = true
-
-            onStepDay(externalFlipDelta)
-
-            withAnimation(.timingCurve(0.24, 0.84, 0.34, 1.0, duration: 0.40)) {
-                flipProgress = 1.0
-            }
-
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.42) {
-                isAnimating = false
-                departingInfo = nil
-                flipProgress = 0
-            }
-        }
     }
 }
