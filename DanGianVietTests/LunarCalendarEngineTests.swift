@@ -148,6 +148,37 @@ final class LunarCalendarEngineTests: XCTestCase {
         XCTAssertTrue(qk.holidays.contains(where: { $0.title.contains("Quốc Khánh") && !$0.isLunar }))
     }
 
+    func testVintage1990September8PhotoExactMatch() {
+        // Kiểm chứng khớp 100% từng ký tự với tờ lịch bloc giấy bãi bằng cổ điển ngày 08/09/1990 (Canh Ngọ)
+        let photoDate = SolarDate(day: 8, month: 9, year: 1990)
+        let info = VietnameseLunarCalendar.dayInfo(for: photoDate)
+
+        XCTAssertEqual(info.solar.dayOfYear, 251)
+        XCTAssertEqual(info.solar.vietnameseMonthWordsUppercase, "THÁNG CHÍN")
+        XCTAssertEqual(info.solar.englishMonthUppercase, "SEPTEMBER")
+        XCTAssertEqual(info.solar.weekdayName, "Thứ Bảy")
+        XCTAssertEqual(info.solar.englishWeekdayUppercase, "SATURDAY")
+        XCTAssertEqual(info.solar.hanziWeekdayChars, ["星", "期", "六"])
+
+        XCTAssertEqual(info.lunar.day, 20)
+        XCTAssertEqual(info.lunar.month, 7)
+        XCTAssertEqual(info.lunar.year, 1990)
+        XCTAssertTrue(info.lunar.isFullMonth)
+        XCTAssertEqual(info.lunar.vintageMonthHeaderUppercase, "THÁNG BẢY (Đ)")
+        XCTAssertEqual(info.monthCanChi, "Giáp Thân")
+        XCTAssertEqual(info.dayCanChi, "Bính Tý")
+        XCTAssertEqual(info.firstHourCanChi, "Mậu Tý")
+        XCTAssertEqual(info.yearCanChi, "Canh Ngọ")
+        XCTAssertEqual(info.solarTerm, "Bạch Lộ")
+
+        // Chuỗi chữ Hán-Việt viết phải sang trái chuẩn lịch bloc Việt Nam 1990
+        XCTAssertEqual(info.hanziYearMonthLineRTL, "大月七年午庚")
+        XCTAssertEqual(info.hanziMonthCanChiLineRTL, "月申甲")
+        XCTAssertEqual(info.hanziLunarDayRTL, "十二")
+        XCTAssertEqual(info.hanziHourAndDayLineRTL, "時子戊  日子丙")
+        XCTAssertTrue(info.hanziSolarTermsFooterRTL.contains("露白十二"))
+    }
+
     // MARK: - Lưới Lịch Tháng
 
     func testMonthGridStartsMondayAndHasConsecutiveDays() {

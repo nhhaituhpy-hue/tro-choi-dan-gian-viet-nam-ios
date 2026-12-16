@@ -75,6 +75,73 @@ struct SolarDate: Equatable, Hashable, Codable, Sendable {
     var formattedDDMMYYYY: String {
         String(format: "%02d/%02d/%04d", day, month, year)
     }
+
+    /// Số thứ tự ngày trong năm Dương lịch (1...366), VD: 08/09/1990 -> 251.
+    var dayOfYear: Int {
+        julianDay - VietnameseLunarCalendar.jdFromDate(day: 1, month: 1, year: year) + 1
+    }
+
+    /// Tên tháng Dương lịch viết chữ in hoa kiểu lịch bloc cổ điển (VD: "THÁNG CHÍN").
+    var vietnameseMonthWordsUppercase: String {
+        switch month {
+        case 1: return "THÁNG MỘT"
+        case 2: return "THÁNG HAI"
+        case 3: return "THÁNG BA"
+        case 4: return "THÁNG TƯ"
+        case 5: return "THÁNG NĂM"
+        case 6: return "THÁNG SÁU"
+        case 7: return "THÁNG BẢY"
+        case 8: return "THÁNG TÁM"
+        case 9: return "THÁNG CHÍN"
+        case 10: return "THÁNG MƯỜI"
+        case 11: return "THÁNG MƯỜI MỘT"
+        default: return "THÁNG MƯỜI HAI"
+        }
+    }
+
+    var englishMonthUppercase: String {
+        switch month {
+        case 1: return "JANUARY"
+        case 2: return "FEBRUARY"
+        case 3: return "MARCH"
+        case 4: return "APRIL"
+        case 5: return "MAY"
+        case 6: return "JUNE"
+        case 7: return "JULY"
+        case 8: return "AUGUST"
+        case 9: return "SEPTEMBER"
+        case 10: return "OCTOBER"
+        case 11: return "NOVEMBER"
+        default: return "DECEMBER"
+        }
+    }
+
+    var englishWeekdayUppercase: String {
+        switch weekdayIndex {
+        case 0: return "SUNDAY"
+        case 1: return "MONDAY"
+        case 2: return "TUESDAY"
+        case 3: return "WEDNESDAY"
+        case 4: return "THURSDAY"
+        case 5: return "FRIDAY"
+        default: return "SATURDAY"
+        }
+    }
+
+    /// Ba chữ Hán xếp dọc trên trục giữa tờ lịch bloc truyền thống (星期一 ... 星期日).
+    var hanziWeekdayChars: [String] {
+        let tail: String
+        switch weekdayIndex {
+        case 0: tail = "日"
+        case 1: tail = "一"
+        case 2: tail = "二"
+        case 3: tail = "三"
+        case 4: tail = "四"
+        case 5: tail = "五"
+        default: tail = "六"
+        }
+        return ["星", "期", tail]
+    }
 }
 
 /// Ngày Âm lịch Việt Nam (tính theo múi giờ chuẩn Việt Nam UTC+7 — thuật toán thiên văn Hồ Ngọc Đức).
@@ -122,6 +189,27 @@ struct LunarDate: Equatable, Hashable, Codable, Sendable {
         let leapSuffix = isLeapMonth ? "N" : ""
         return String(format: "%02d/%02d%@ ÂL", day, month, leapSuffix)
     }
+
+    /// Tên tháng Âm lịch viết chữ in hoa kiểu lịch bloc truyền thống (VD: "THÁNG BẢY (Đ)").
+    var vintageMonthHeaderUppercase: String {
+        let base: String
+        switch month {
+        case 1: base = "THÁNG GIÊNG"
+        case 2: base = "THÁNG HAI"
+        case 3: base = "THÁNG BA"
+        case 4: base = "THÁNG TƯ"
+        case 5: base = "THÁNG NĂM"
+        case 6: base = "THÁNG SÁU"
+        case 7: base = "THÁNG BẢY"
+        case 8: base = "THÁNG TÁM"
+        case 9: base = "THÁNG CHÍN"
+        case 10: base = "THÁNG MƯỜI"
+        case 11: base = "THÁNG MƯỜI MỘT"
+        default: base = "THÁNG CHẠP"
+        }
+        let lenTag = isFullMonth ? "Đ" : "T"
+        return isLeapMonth ? "\(base) (\(lenTag)•N)" : "\(base) (\(lenTag))"
+    }
 }
 
 /// Thông tin Giờ Hoàng Đạo trong ngày.
@@ -157,6 +245,13 @@ struct DayAuspiciousStatus: Equatable, Hashable, Sendable {
     }
 }
 
+/// Tiết khí giao trong tháng âm lịch (dùng hiển thị chân tờ lịch bloc cổ điển).
+struct LunarMonthSolarTermEntry: Equatable, Hashable, Sendable {
+    let lunarDay: Int
+    let vietnameseName: String
+    let hanziName: String
+}
+
 /// Toàn bộ thông tin tờ Lịch Vạn Niên Việt Nam cho một ngày cụ thể.
 struct VietnameseCalendarDayInfo: Equatable, Hashable, Sendable {
     let solar: SolarDate
@@ -165,6 +260,7 @@ struct VietnameseCalendarDayInfo: Equatable, Hashable, Sendable {
     let monthCanChi: String
     let dayCanChi: String
     let firstHourCanChi: String
+    let dayChiIndex: Int
     let zodiacName: String
     let zodiacSymbol: String
     let solarTerm: String
@@ -174,6 +270,12 @@ struct VietnameseCalendarDayInfo: Equatable, Hashable, Sendable {
     let holidays: [VietnameseHoliday]
     let proverb: String
     let daysUntilTet: Int
+    // Dữ liệu Hán-Việt truyền thống (viết phải sang trái chuẩn tờ lịch bloc Việt Nam cổ điển)
+    let hanziYearMonthLineRTL: String
+    let hanziMonthCanChiLineRTL: String
+    let hanziLunarDayRTL: String
+    let hanziHourAndDayLineRTL: String
+    let hanziSolarTermsFooterRTL: String
 
     /// Ưu tiên hiển thị ngày lễ nổi bật nhất trong ngày (nếu có).
     var primaryHoliday: VietnameseHoliday? {
@@ -237,6 +339,73 @@ enum VietnameseLunarCalendar {
         "Thu Phân", "Hàn Lộ", "Sương Giáng", "Lập Đông", "Tiểu Tuyết", "Đại Tuyết",
         "Đông Chí", "Tiểu Hàn", "Đại Hàn", "Lập Xuân", "Vũ Thủy", "Kinh Trập"
     ]
+
+    static let thienCanHanzi: [String] = [
+        "甲", "乙", "丙", "丁", "戊",
+        "己", "庚", "辛", "壬", "癸"
+    ]
+
+    static let diaChiHanzi: [String] = [
+        "子", "丑", "寅", "卯", "辰", "巳",
+        "午", "未", "申", "酉", "戌", "亥"
+    ]
+
+    static let lunarMonthHanzi: [String] = [
+        "正", "二", "三", "四", "五", "六",
+        "七", "八", "九", "十", "冬", "臘"
+    ]
+
+    static let twentyFourSolarTermsHanzi: [String] = [
+        "春分", "清明", "穀雨", "立夏", "小滿", "芒種",
+        "夏至", "小暑", "大暑", "立秋", "處暑", "白露",
+        "秋分", "寒露", "霜降", "立冬", "小雪", "大雪",
+        "冬至", "小寒", "大寒", "立春", "雨水", "驚蟄"
+    ]
+
+    static func hanziLunarDayLTR(_ day: Int) -> String {
+        let digits = ["", "一", "二", "三", "四", "五", "六", "七", "八", "九", "十"]
+        switch day {
+        case 1...10:
+            return "初\(digits[day])"
+        case 11...19:
+            return "十\(digits[day - 10])"
+        case 20:
+            return "二十"
+        case 21...29:
+            return "廿\(digits[day - 20])"
+        case 30:
+            return "三十"
+        default:
+            return "\(day)"
+        }
+    }
+
+    static func reversedHanzi(_ text: String) -> String {
+        String(text.reversed())
+    }
+
+    /// Tìm các ngày giao Tiết Khí rơi vào cùng tháng Âm lịch (VD: tháng 7 năm Canh Ngọ có Mùng 4 Xử Thử & 20 Bạch Lộ).
+    static func solarTermsInLunarMonth(for lunar: LunarDate, timeZone: Double = vietnamTimeZoneHours) -> [LunarMonthSolarTermEntry] {
+        let monthStartJD = lunar.julianDay - (lunar.day - 1)
+        var entries: [LunarMonthSolarTermEntry] = []
+        var prevTerm = solarTermIndex(julianDay: monthStartJD - 1, timeZone: timeZone)
+
+        for offset in 0..<lunar.monthLength {
+            let jd = monthStartJD + offset
+            let curTerm = solarTermIndex(julianDay: jd, timeZone: timeZone)
+            if curTerm != prevTerm {
+                entries.append(
+                    LunarMonthSolarTermEntry(
+                        lunarDay: offset + 1,
+                        vietnameseName: twentyFourSolarTerms[curTerm],
+                        hanziName: twentyFourSolarTermsHanzi[curTerm]
+                    )
+                )
+            }
+            prevTerm = curTerm
+        }
+        return entries
+    }
 
     private static let twelveAuspiciousStars: [(name: String, isHoangDao: Bool)] = [
         ("Thanh Long", true),
@@ -765,6 +934,35 @@ enum VietnameseLunarCalendar {
         let prevTermIdx = solarTermIndex(julianDay: jd - 1)
         let proverbIdx = positiveMod(jd, folkProverbs.count)
 
+        let yCanIdx = positiveMod(lunar.year + 6, 10)
+        let yChiIdx = positiveMod(lunar.year + 8, 12)
+        let mCanIdx = positiveMod(lunar.year * 12 + lunar.month + 3, 10)
+        let mChiIdx = positiveMod(lunar.month + 1, 12)
+        let dCanIdx = dayCanIndex(julianDay: jd)
+        let dChiIdx = dayChiIndex(julianDay: jd)
+        let hCanIdx = firstHourCanIndex(julianDay: jd)
+
+        let monthChar = lunarMonthHanzi[positiveMod(lunar.month - 1, 12)]
+        let sizeChar = lunar.isFullMonth ? "大" : "小"
+        let leapChar = lunar.isLeapMonth ? "閏" : ""
+        let ltrYearMonth = "\(thienCanHanzi[yCanIdx])\(diaChiHanzi[yChiIdx])年\(leapChar)\(monthChar)月\(sizeChar)"
+        let ltrMonthCanChi = "\(thienCanHanzi[mCanIdx])\(diaChiHanzi[mChiIdx])月"
+        let ltrDayCanChi = "\(thienCanHanzi[dCanIdx])\(diaChiHanzi[dChiIdx])日"
+        let ltrHourCanChi = "\(thienCanHanzi[hCanIdx])子時"
+        let ltrLunarDay = hanziLunarDayLTR(lunar.day)
+
+        let monthTerms = solarTermsInLunarMonth(for: lunar)
+        let hanziTermsFooterRTL: String
+        if monthTerms.isEmpty {
+            hanziTermsFooterRTL = reversedHanzi(twentyFourSolarTermsHanzi[termIdx])
+        } else {
+            // Sắp xếp từ phải sang trái: tiết khí sớm hơn nằm bên phải, tiết khí sau nằm bên trái (y như "露白十二  暑處四初")
+            hanziTermsFooterRTL = monthTerms
+                .reversed()
+                .map { reversedHanzi("\(hanziLunarDayLTR($0.lunarDay))\($0.hanziName)") }
+                .joined(separator: "  ")
+        }
+
         return VietnameseCalendarDayInfo(
             solar: solar,
             lunar: lunar,
@@ -772,6 +970,7 @@ enum VietnameseLunarCalendar {
             monthCanChi: canChiMonth(lunarYear: lunar.year, lunarMonth: lunar.month),
             dayCanChi: canChiDay(julianDay: jd),
             firstHourCanChi: canChiFirstHour(julianDay: jd),
+            dayChiIndex: dChiIdx,
             zodiacName: conGiapVietNam[zIdx],
             zodiacSymbol: conGiapEmoji[zIdx],
             solarTerm: twentyFourSolarTerms[termIdx],
@@ -780,7 +979,12 @@ enum VietnameseLunarCalendar {
             auspiciousHours: auspiciousHours(julianDay: jd),
             holidays: holidays(for: solar, lunar: lunar),
             proverb: folkProverbs[proverbIdx],
-            daysUntilTet: daysUntilNextTet(from: solar, lunar: lunar)
+            daysUntilTet: daysUntilNextTet(from: solar, lunar: lunar),
+            hanziYearMonthLineRTL: reversedHanzi(ltrYearMonth),
+            hanziMonthCanChiLineRTL: reversedHanzi(ltrMonthCanChi),
+            hanziLunarDayRTL: reversedHanzi(ltrLunarDay),
+            hanziHourAndDayLineRTL: "\(reversedHanzi(ltrHourCanChi))  \(reversedHanzi(ltrDayCanChi))",
+            hanziSolarTermsFooterRTL: hanziTermsFooterRTL
         )
     }
 

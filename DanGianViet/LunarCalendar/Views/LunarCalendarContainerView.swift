@@ -1158,51 +1158,39 @@ private struct AnimatedBlocContainer: View {
             .opacity(isAnimating ? 0 : 1)
 
             if isAnimating {
-                GeometryReader { geo in
-                    let h = geo.size.height
-                    let headerH = max(compact ? 40 : 54, min(compact ? 48 : 66, h * 0.165))
-                    let sheetH = max(120, h - headerH)
+                ZStack {
+                    // Tờ lịch đích nằm ngay dưới
+                    LunarBlocSheetView(
+                        dayInfo: flipDirection > 0 ? dayInfo : (departingInfo ?? dayInfo),
+                        isToday: isToday,
+                        offsetFromToday: offsetFromToday,
+                        compact: compact,
+                        onStepDay: { _ in }
+                    )
 
-                    ZStack {
-                        // Lịch đích nằm dưới
-                        LunarBlocSheetView(
-                            dayInfo: flipDirection > 0 ? dayInfo : (departingInfo ?? dayInfo),
-                            isToday: isToday,
-                            offsetFromToday: offsetFromToday,
-                            compact: compact,
-                            onStepDay: { _ in }
-                        )
+                    // Tờ lịch đang xé/lật 3D quanh rãnh xé mép trên cùng
+                    let activeAngle = flipDirection > 0
+                        ? Double(flipProgress) * 106.0
+                        : Double(1.0 - flipProgress) * 106.0
+                    let activeOpacity = flipDirection > 0
+                        ? max(0.0, 1.0 - Double(max(0, flipProgress - 0.55)) * 2.2)
+                        : min(1.0, Double(flipProgress) * 2.4 + 0.15)
 
-                        // Tờ đang lật (3D curl từ rãnh xé trên xuống)
-                        let activeAngle = flipDirection > 0
-                            ? Double(flipProgress) * 105.0
-                            : Double(1.0 - flipProgress) * 105.0
-                        let activeOpacity = flipDirection > 0
-                            ? max(0.0, 1.0 - Double(max(0, flipProgress - 0.55)) * 2.2)
-                            : min(1.0, Double(flipProgress) * 2.4 + 0.15)
-
-                        LunarBlocSheetView(
-                            dayInfo: flipDirection > 0 ? (departingInfo ?? dayInfo) : dayInfo,
-                            isToday: isToday,
-                            offsetFromToday: offsetFromToday,
-                            compact: compact,
-                            onStepDay: { _ in }
-                        )
-                        .mask(
-                            VStack(spacing: 0) {
-                                Color.clear.frame(height: headerH)
-                                Color.white.frame(height: sheetH)
-                            }
-                        )
-                        .rotation3DEffect(
-                            .degrees(activeAngle),
-                            axis: (x: 1, y: 0.06, z: 0),
-                            anchor: UnitPoint(x: 0.5, y: headerH / max(1, h)),
-                            anchorZ: 0,
-                            perspective: 0.44
-                        )
-                        .opacity(activeOpacity)
-                    }
+                    LunarBlocSheetView(
+                        dayInfo: flipDirection > 0 ? (departingInfo ?? dayInfo) : dayInfo,
+                        isToday: isToday,
+                        offsetFromToday: offsetFromToday,
+                        compact: compact,
+                        onStepDay: { _ in }
+                    )
+                    .rotation3DEffect(
+                        .degrees(activeAngle),
+                        axis: (x: 1, y: 0.05, z: 0),
+                        anchor: .top,
+                        anchorZ: 0,
+                        perspective: 0.44
+                    )
+                    .opacity(activeOpacity)
                 }
                 .allowsHitTesting(false)
             }
