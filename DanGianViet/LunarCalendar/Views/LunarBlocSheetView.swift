@@ -10,12 +10,12 @@ enum VintageBlocPalette {
     /// Mực đỏ son cổ điển cho Chủ Nhật và các Ngày Lễ lớn.
     static let vermilionInk = Color(red: 0.64, green: 0.14, blue: 0.12)
     /// Màu giấy in nổi ngược trên nền dải mực.
-    static let reversePaper = Color(red: 0.90, green: 0.82, blue: 0.66)
-    /// Tông giấy bãi bằng ấm cổ điển.
-    static let paperTop = Color(red: 0.89, green: 0.81, blue: 0.66)
-    static let paperMid = Color(red: 0.85, green: 0.75, blue: 0.58)
-    static let paperBottom = Color(red: 0.81, green: 0.69, blue: 0.50)
-    static let creaseShadow = Color(red: 0.36, green: 0.25, blue: 0.13)
+    static let reversePaper = Color(red: 0.92, green: 0.82, blue: 0.58)
+    /// Tông giấy bãi bằng ngả vàng cổ điển (thập niên 1980–1990).
+    static let paperTop = Color(red: 0.89, green: 0.78, blue: 0.55)
+    static let paperMid = Color(red: 0.84, green: 0.71, blue: 0.46)
+    static let paperBottom = Color(red: 0.78, green: 0.63, blue: 0.38)
+    static let creaseShadow = Color(red: 0.38, green: 0.25, blue: 0.11)
 
     static func ink(for info: VietnameseCalendarDayInfo) -> Color {
         info.isRedDay ? vermilionInk : indigoInk
@@ -783,7 +783,7 @@ private struct VintageNewsprintPaperBackground: View {
             .allowsHitTesting(false)
 
             RadialGradient(
-                colors: [Color.clear, VintageBlocPalette.creaseShadow.opacity(0.16)],
+                colors: [Color.clear, VintageBlocPalette.creaseShadow.opacity(0.21)],
                 center: .center,
                 startRadius: 30,
                 endRadius: 280
