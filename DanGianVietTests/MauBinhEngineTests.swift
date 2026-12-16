@@ -135,21 +135,21 @@ final class MauBinhEngineTests: XCTestCase {
         ]
         XCTAssertEqual(MBHandEvaluator.findNaturalArrangement(for: sixPairs)?.natural, .sixPairs)
 
-        // Ba Thùng (5♠ + 5♥ + 3♣)
+        // Ba Thùng (5♠ + 5♥ + 3♣, có trùng rank giữa các chất để không bị đè bởi Sảnh Rồng)
         let threeFlushes: [MBCard] = [
             c(.two, .spades), c(.five, .spades), c(.eight, .spades), c(.jack, .spades), c(.ace, .spades),
-            c(.three, .hearts), c(.six, .hearts), c(.nine, .hearts), c(.queen, .hearts), c(.king, .hearts),
+            c(.two, .hearts), c(.five, .hearts), c(.nine, .hearts), c(.queen, .hearts), c(.king, .hearts),
             c(.four, .clubs), c(.seven, .clubs), c(.ten, .clubs)
         ]
         let foundFlushes = MBHandEvaluator.findNaturalArrangement(for: threeFlushes)
         XCTAssertEqual(foundFlushes?.natural, .threeFlushes)
         XCTAssertFalse(MBHandEvaluator.isBinhLung(foundFlushes!.arrangement))
 
-        // Ba Sảnh (2-3-4-5-6 + 7-8-9-10-J + Q-K-A khác chất)
+        // Ba Sảnh (2-3-4-5-6 + 5-6-7-8-9 + 10-J-Q khác chất, có trùng rank để không bị đè bởi Sảnh Rồng)
         let threeStraights: [MBCard] = [
             c(.two, .spades), c(.three, .hearts), c(.four, .clubs), c(.five, .diamonds), c(.six, .spades),
-            c(.seven, .hearts), c(.eight, .clubs), c(.nine, .diamonds), c(.ten, .spades), c(.jack, .hearts),
-            c(.queen, .clubs), c(.king, .diamonds), c(.ace, .spades)
+            c(.five, .hearts), c(.six, .clubs), c(.seven, .diamonds), c(.eight, .spades), c(.nine, .hearts),
+            c(.ten, .clubs), c(.jack, .diamonds), c(.queen, .spades)
         ]
         let foundStraights = MBHandEvaluator.findNaturalArrangement(for: threeStraights)
         XCTAssertEqual(foundStraights?.natural, .threeStraights)
