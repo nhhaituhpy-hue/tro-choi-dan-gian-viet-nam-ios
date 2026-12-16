@@ -1,10 +1,11 @@
 import SwiftUI
 
-/// Định danh 7 trò chơi trong tuyển tập Trò Chơi Dân Gian Việt Nam.
+/// Định danh 8 trò chơi trong tuyển tập Trò Chơi Dân Gian Việt Nam.
 enum FolkGameDestination: String, CaseIterable, Identifiable {
     case oAnQuan
     case bauCua
     case tienLen
+    case mauBinh
     case coCaNgua
     case coTuong
     case loTo
@@ -24,7 +25,7 @@ private struct HubGameCardButtonStyle: ButtonStyle {
     }
 }
 
-/// Sảnh Sân Đình — Màn hình chọn 1 trong 7 trò chơi dân gian Việt Nam (Ô Ăn Quan, Bầu Cua, Tiến Lên Miền Nam, Cờ Cá Ngựa, Cờ Tướng, Lô Tô, Đập Niêu Đất).
+/// Sảnh Sân Đình — Màn hình chọn 1 trong 8 trò chơi dân gian Việt Nam (Ô Ăn Quan, Bầu Cua, Tiến Lên Miền Nam, Mậu Binh, Cờ Cá Ngựa, Cờ Tướng, Lô Tô, Đập Niêu Đất).
 /// Mọi thẻ game được đo chính xác trong Safe Area, ảnh nền đặt trong `.background` có `.clipped()`
 /// để KHÔNG BAO GIỜ tràn khung hay chồng vùng chạm giữa các thẻ trên iPhone & iPad!
 struct HubHomeView: View {
@@ -309,6 +310,30 @@ struct HubHomeView: View {
             .id(FolkGameDestination.tienLen)
 
             gameCard(
+                title: "Mậu Binh",
+                subtitle: "Xếp 3 chi 3–5–5 • So từng chi • Sập làng",
+                tag: "Bàn 4 Người AI",
+                bgAsset: "mb_bg_menu",
+                width: cardWidth,
+                height: cardHeight,
+                compact: compact,
+                preview: {
+                    HStack(spacing: -10) {
+                        MBPlayingCardView(card: MBCard(rank: .queen, suit: .hearts), width: compact ? 23 : 30)
+                            .rotationEffect(.degrees(-12))
+                        MBPlayingCardView(card: MBCard(rank: .king, suit: .hearts), width: compact ? 23 : 30)
+                            .offset(y: -3)
+                        MBPlayingCardView(card: MBCard(rank: .ace, suit: .hearts), width: compact ? 23 : 30, isHighlighted: true)
+                            .rotationEffect(.degrees(12))
+                    }
+                }
+            ) {
+                HubFluteBGMPlayer.shared.playUITap()
+                onSelectGame(.mauBinh)
+            }
+            .id(FolkGameDestination.mauBinh)
+
+            gameCard(
                 title: "Cờ Cá Ngựa",
                 subtitle: "Đổ 1 & 6 • Đá ngựa • Bậc 1→6",
                 tag: "Máy & 2–4 Người",
@@ -497,9 +522,9 @@ private struct HubAboutSheetView: View {
             Form {
                 Section("Tuyển Tập Trò Chơi Dân Gian Việt Nam") {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("Dân Gian Việt — 7 Trò Chơi Trong 1")
+                        Text("Dân Gian Việt — 8 Trò Chơi Trong 1")
                             .font(.headline)
-                        Text("Gìn giữ nét đẹp sân đình xưa với Ô Ăn Quan, Bầu Cua, Tiến Lên Miền Nam, Cờ Cá Ngựa, Cờ Tướng, Lô Tô và Đập Niêu Đất trong một không gian chiếu cói, gạch đỏ, gỗ sơn mài và tiếng sáo trúc êm dịu.")
+                        Text("Gìn giữ nét đẹp sân đình xưa với Ô Ăn Quan, Bầu Cua, Tiến Lên Miền Nam, Mậu Binh, Cờ Cá Ngựa, Cờ Tướng, Lô Tô và Đập Niêu Đất trong một không gian chiếu cói, gạch đỏ, gỗ sơn mài và tiếng sáo trúc êm dịu.")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }

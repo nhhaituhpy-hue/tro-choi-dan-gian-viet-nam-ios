@@ -41,6 +41,9 @@ workflows:
           test -f "$APP_PATH/lt_kinh_win.wav"
           test -f "$APP_PATH/dn_pot_smash.wav"
           test -f "$APP_PATH/dn_victory.wav"
+          test -f "$APP_PATH/mb_swap.wav"
+          test -f "$APP_PATH/mb_compare_chi.wav"
+          test -f "$APP_PATH/mb_sap_lang.wav"
           mkdir -p build/ipa/Payload
           cp -R "$APP_PATH" build/ipa/Payload/
           cd build/ipa
@@ -64,7 +67,7 @@ workflows:
             brew install xcodegen
           fi
           xcodegen generate
-      - name: Run Combined Automated Unit Tests (All 7 Games)
+      - name: Run Combined Automated Unit Tests (All 8 Games)
         script: |
           set -euo pipefail
           SIM_ID=$(xcrun simctl list devices available iPhone --json | python3 -c "import sys, json; devs=[d for r in json.load(sys.stdin)['devices'].values() for d in r if d.get('isAvailable') and 'iPhone' in d.get('name','')]; print(devs[-1]['udid'])")
@@ -103,6 +106,9 @@ workflows:
           test -f "$APP_PATH/lt_kinh_win.wav"
           test -f "$APP_PATH/dn_pot_smash.wav"
           test -f "$APP_PATH/dn_victory.wav"
+          test -f "$APP_PATH/mb_swap.wav"
+          test -f "$APP_PATH/mb_compare_chi.wav"
+          test -f "$APP_PATH/mb_sap_lang.wav"
           mkdir -p build/ipa/Payload
           cp -R "$APP_PATH" build/ipa/Payload/
           cd build/ipa
