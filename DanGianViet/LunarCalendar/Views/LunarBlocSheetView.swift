@@ -361,7 +361,7 @@ struct LunarBlocSheetView: View {
                 .frame(height: midBarH)
 
                 // 4. PHẦN DƯỚI CHIA 2 CỘT BỞI TRỤ CHỮ HÁN DỌC (星期一 ... 星期日)
-                HStack(alignment: .stretch, spacing: 0) {
+                HStack(alignment: .center, spacing: 0) {
                     // CỘT TRÁI: ÂM LỊCH TIẾNG VIỆT
                     VStack(spacing: compact ? 1 : 2.5) {
                         Text(info.lunar.vintageMonthHeaderUppercase)
