@@ -4,6 +4,7 @@ import SwiftUI
 /// quản lý chuyển đổi mượt giữa 8 trò chơi và điều phối âm thanh nền không bao giờ chồng nhạc.
 struct HubRootView: View {
     @State private var activeGame: FolkGameDestination? = nil
+    @State private var lunarInitialDayOffset: Int = 0
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -11,10 +12,23 @@ struct HubRootView: View {
             switch activeGame {
             case nil:
                 HubHomeView { selected in
+                    if selected == .lichAm {
+                        lunarInitialDayOffset = 0
+                    }
                     withAnimation(.easeInOut(duration: 0.28)) {
                         activeGame = selected
                     }
                 }
+                .transition(.opacity)
+
+            case .lichAm:
+                LunarCalendarContainerView(initialDayOffset: lunarInitialDayOffset) {
+                    withAnimation(.easeInOut(duration: 0.28)) {
+                        lunarInitialDayOffset = 0
+                        activeGame = nil
+                    }
+                }
+                .id("lunar-\(lunarInitialDayOffset)")
                 .transition(.opacity)
 
             case .oAnQuan:
@@ -91,6 +105,14 @@ struct HubRootView: View {
         }
         .onChange(of: scenePhase) { phase in
             syncAudioForActiveGame(activeGame, isSceneActive: phase == .active)
+        }
+        .onOpenURL { url in
+            if let offset = LunarWidgetConstants.parseDayOffset(from: url) {
+                lunarInitialDayOffset = offset
+                withAnimation(.easeInOut(duration: 0.24)) {
+                    activeGame = .lichAm
+                }
+            }
         }
     }
 

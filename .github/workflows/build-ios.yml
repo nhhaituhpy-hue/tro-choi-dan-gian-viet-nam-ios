@@ -82,6 +82,7 @@ jobs:
           test -f "$APP_PATH/voice_mb_sap_lang.mp3"
           test -f "$APP_PATH/voice_cn_da_ngua.mp3"
           test -f "$APP_PATH/voice_ct_chieu_tuong.mp3"
+          test -d "$APP_PATH/PlugIns/DanGianVietLunarWidget.appex"
           ALPHA=$(sips -g hasAlpha DanGianViet/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png | awk '/hasAlpha:/ {print $2}')
           echo "AppIcon hasAlpha = $ALPHA"
           test "$ALPHA" = "no"

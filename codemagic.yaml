@@ -44,6 +44,7 @@ workflows:
           test -f "$APP_PATH/mb_swap.wav"
           test -f "$APP_PATH/mb_compare_chi.wav"
           test -f "$APP_PATH/mb_sap_lang.wav"
+          test -d "$APP_PATH/PlugIns/DanGianVietLunarWidget.appex"
           mkdir -p build/ipa/Payload
           cp -R "$APP_PATH" build/ipa/Payload/
           cd build/ipa
@@ -109,6 +110,7 @@ workflows:
           test -f "$APP_PATH/mb_swap.wav"
           test -f "$APP_PATH/mb_compare_chi.wav"
           test -f "$APP_PATH/mb_sap_lang.wav"
+          test -d "$APP_PATH/PlugIns/DanGianVietLunarWidget.appex"
           mkdir -p build/ipa/Payload
           cp -R "$APP_PATH" build/ipa/Payload/
           cd build/ipa

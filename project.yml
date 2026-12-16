@@ -21,6 +21,8 @@ targets:
         excludes:
           - "**/*.md"
           - "Resources/Info.plist"
+    dependencies:
+      - target: DanGianVietLunarWidget
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.dangianviet.app
@@ -32,6 +34,29 @@ targets:
     scheme:
       testTargets:
         - DanGianVietTests
+  DanGianVietLunarWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: DanGianVietLunarWidget
+        excludes:
+          - "**/*.md"
+          - "Info.plist"
+      - path: DanGianViet/LunarCalendar/Core
+      - path: DanGianViet/Resources/PrivacyInfo.xcprivacy
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.dangianviet.app.LunarWidget
+        PRODUCT_NAME: DanGianVietLunarWidget
+        INFOPLIST_FILE: DanGianVietLunarWidget/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        SKIP_INSTALL: YES
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SUPPORTS_MACCATALYST: NO
+        CODE_SIGN_STYLE: Automatic
+        ASSETCATALOG_COMPILER_APPICON_NAME: ""
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: ""
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"
   DanGianVietTests:
     type: bundle.unit-test
     platform: iOS

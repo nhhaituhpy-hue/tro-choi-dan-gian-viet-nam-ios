@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// Định danh 8 trò chơi trong tuyển tập Trò Chơi Dân Gian Việt Nam.
+/// Định danh các trò chơi & tiện ích văn hóa trong tuyển tập Dân Gian Việt.
 enum FolkGameDestination: String, CaseIterable, Identifiable {
+    case lichAm
     case oAnQuan
     case bauCua
     case tienLen
@@ -80,6 +81,24 @@ struct HubHomeView: View {
                     Spacer(minLength: 8)
 
                     HStack(spacing: 7) {
+                        // Nút xem nhanh Lịch Âm hôm nay ngay tại thanh tiêu đề Sảnh Chính
+                        let todayLunar = VietnameseLunarCalendar.dayInfo(for: Date())
+                        Button {
+                            HubFluteBGMPlayer.shared.playUITap()
+                            onSelectGame(.lichAm)
+                        } label: {
+                            HStack(spacing: 5) {
+                                Image(systemName: "calendar")
+                                Text(isCompactH ? todayLunar.lunar.shortBadgeText : "\(todayLunar.lunar.shortBadgeText) • \(todayLunar.yearCanChi)")
+                            }
+                            .font(.system(size: isCompactH ? 11 : 12, weight: .bold))
+                            .foregroundStyle(FolkTheme.brightGold)
+                            .padding(.horizontal, isCompactH ? 10 : 12)
+                            .frame(minHeight: 36)
+                        }
+                        .buttonStyle(FolkActionButtonStyle(variant: .primaryRed))
+                        .accessibilityLabel("Mở Lịch Âm Việt Nam")
+
                         if isMusicOn {
                             Button {
                                 HubFluteBGMPlayer.shared.playUITap()
@@ -188,7 +207,7 @@ struct HubHomeView: View {
                 // Footer gọn gàng
                 HStack(spacing: 7) {
                     Image(systemName: "hand.draw.fill").foregroundStyle(FolkTheme.warmGold).font(.system(size: 11))
-                    Text("Vuốt ngang để chọn trong \(totalGames) trò chơi dân gian • 100% Ngoại tuyến • Không quảng cáo")
+                    Text("Vuốt ngang để khám phá Lịch Âm Việt Nam & \(max(1, totalGames - 1)) trò chơi dân gian • 100% Ngoại tuyến")
                         .font(.system(size: isCompactH ? 10 : 12, weight: .semibold))
                         .foregroundStyle(FolkTheme.parchment.opacity(0.88))
                         .lineLimit(1)
@@ -236,6 +255,26 @@ struct HubHomeView: View {
         compact: Bool
     ) -> some View {
         HStack(spacing: cardSpacing) {
+            let todayInfo = VietnameseLunarCalendar.dayInfo(for: Date())
+            gameCard(
+                title: "Lịch Âm Việt",
+                subtitle: "Lịch Bloc lật tờ • Giờ tốt • Gadget màn hình",
+                tag: "Lịch Vạn Niên & Widget",
+                bgAsset: "oaq_bg_menu",
+                ctaTitle: "Mở Lịch",
+                ctaIcon: "calendar",
+                width: cardWidth,
+                height: cardHeight,
+                compact: compact,
+                preview: {
+                    LunarMiniBlocPreview(dayInfo: todayInfo, compact: compact)
+                }
+            ) {
+                HubFluteBGMPlayer.shared.playUITap()
+                onSelectGame(.lichAm)
+            }
+            .id(FolkGameDestination.lichAm)
+
             gameCard(
                 title: "Ô Ăn Quan",
                 subtitle: "Bốc rải sỏi • Ăn Quan • Bán ruộng",
@@ -417,6 +456,8 @@ struct HubHomeView: View {
         subtitle: String,
         tag: String,
         bgAsset: String,
+        ctaTitle: String = "Vào Chơi",
+        ctaIcon: String = "play.fill",
         width: CGFloat,
         height: CGFloat,
         compact: Bool,
@@ -482,8 +523,8 @@ struct HubHomeView: View {
                         .minimumScaleFactor(0.72)
 
                     HStack(spacing: 5) {
-                        Image(systemName: "play.fill").font(.system(size: 10, weight: .bold))
-                        Text("Vào Chơi")
+                        Image(systemName: ctaIcon).font(.system(size: 10, weight: .bold))
+                        Text(ctaTitle)
                             .font(.system(size: compact ? 11.5 : 13.5, weight: .bold, design: .serif))
                     }
                     .foregroundStyle(FolkTheme.brightGold)
@@ -520,11 +561,11 @@ private struct HubAboutSheetView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Tuyển Tập Trò Chơi Dân Gian Việt Nam") {
+                Section("Tuyển Tập Văn Hóa & Trò Chơi Dân Gian Việt Nam") {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("Dân Gian Việt — 8 Trò Chơi Trong 1")
+                        Text("Dân Gian Việt — Lịch Âm & 8 Trò Chơi Dân Gian")
                             .font(.headline)
-                        Text("Gìn giữ nét đẹp sân đình xưa với Ô Ăn Quan, Bầu Cua, Tiến Lên Miền Nam, Mậu Binh, Cờ Cá Ngựa, Cờ Tướng, Lô Tô và Đập Niêu Đất trong một không gian chiếu cói, gạch đỏ, gỗ sơn mài và tiếng sáo trúc êm dịu.")
+                        Text("Gìn giữ nét đẹp sân đình xưa với Lịch Âm Việt Nam (hỗ trợ Gadget lật tờ lịch ngoài màn hình chính), Ô Ăn Quan, Bầu Cua, Tiến Lên Miền Nam, Mậu Binh, Cờ Cá Ngựa, Cờ Tướng, Lô Tô và Đập Niêu Đất trong một không gian chiếu cói, gạch đỏ, gỗ sơn mài và tiếng sáo trúc êm dịu.")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }
