@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
 Smart multi-account iOS build orchestrator for DanGianViet:
-- Supports multiple Codemagic API keys (e.g. account 1 + account 2 = 1,000 free min/month!).
+- Supports multiple Codemagic API keys (e.g. account 1 + account 2 = 500 free min/month; 250 min/account!).
 - Tracks monthly Codemagic macOS build minutes per account via Codemagic REST API (current UTC month).
-- Automatically selects the first account under the free-tier safety cap (default: 480/500 min/account),
+- Automatically selects the first account under the free-tier safety cap (default: 235/250 min/account),
   auto-registers the public GitHub repo on new accounts if needed, and fails over across accounts on quota errors.
 - When ALL Codemagic accounts reach the cap (or return quota/limit errors), automatically falls back to
   GitHub Actions (`gh workflow run` + `gh run watch` + `gh run download`)!
@@ -17,7 +17,7 @@ Configure 1 or more keys in git-ignored `.codemagic.local` (or env vars):
 Usage:
   python scripts/codemagic.py check
   python scripts/codemagic.py usage
-  python scripts/codemagic.py build [--workflow ios-fast-ipa] [--branch main] [--max-minutes 480]
+  python scripts/codemagic.py build [--workflow ios-fast-ipa] [--branch main] [--max-minutes 235]
 """
 
 import argparse
@@ -35,8 +35,8 @@ API_BASE = "https://api.codemagic.io"
 REPO_HINT = "tro-choi-dan-gian-viet-nam-ios"
 REPO_URL = "https://github.com/nhhaituhpy-hue/tro-choi-dan-gian-viet-nam-ios.git"
 GH_WORKFLOW_FILE = "build-ios.yml"
-DEFAULT_FREE_LIMIT_MINUTES = 500
-DEFAULT_SAFE_CAP_MINUTES = 480  # Keep 20-min safety buffer inside 500 free min/month per account
+DEFAULT_FREE_LIMIT_MINUTES = 250
+DEFAULT_SAFE_CAP_MINUTES = 235  # Keep 15-min safety buffer inside 250 free min/month per account (Mac mini M2 limit)
 
 
 def repo_root() -> str:
