@@ -44,6 +44,7 @@ struct LunarCalendarContainerView: View {
     let initialDayOffset: Int
     let onReturnToHub: () -> Void
 
+    @Environment(\.scenePhase) private var scenePhase
     @State private var todaySolar: SolarDate = SolarDate.from(date: Date())
     @State private var selectedSolar: SolarDate
     @State private var displayedMonth: Int
@@ -139,13 +140,39 @@ struct LunarCalendarContainerView: View {
             .ignoresSafeArea()
         }
         .onAppear {
-            let freshToday = SolarDate.from(date: Date())
-            todaySolar = freshToday
-            if initialDayOffset != 0 {
-                selectSolar(freshToday.addingDays(initialDayOffset))
+            syncWithCurrentDay(applyInitialOffset: initialDayOffset != 0)
+        }
+        .onChange(of: scenePhase) { newPhase in
+            if newPhase == .active {
+                syncWithCurrentDay(applyInitialOffset: false)
             }
         }
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
+            syncWithCurrentDay(applyInitialOffset: false)
+        }
+        #if os(iOS)
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+            syncWithCurrentDay(applyInitialOffset: false)
+        }
+        #endif
         .statusBarHidden(true)
+    }
+
+    private func syncWithCurrentDay(applyInitialOffset: Bool) {
+        let freshToday = SolarDate.from(date: Date())
+        let dayChanged = (freshToday != todaySolar)
+        todaySolar = freshToday
+        if applyInitialOffset {
+            selectSolar(freshToday.addingDays(initialDayOffset))
+            syncConverterDefaults(for: converterDirection)
+        } else if dayChanged {
+            selectSolar(freshToday)
+            syncConverterDefaults(for: converterDirection)
+            previewWidgetOffset = 0
+            #if canImport(WidgetKit)
+            WidgetCenter.shared.reloadAllTimelines()
+            #endif
+        }
     }
 
     // MARK: - Top Navigation Bar

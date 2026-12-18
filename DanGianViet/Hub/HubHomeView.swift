@@ -1,4 +1,7 @@
 import SwiftUI
+#if os(iOS)
+import UIKit
+#endif
 
 /// Định danh các trò chơi & tiện ích văn hóa trong tuyển tập Dân Gian Việt.
 enum FolkGameDestination: String, CaseIterable, Identifiable {
@@ -32,6 +35,8 @@ private struct HubGameCardButtonStyle: ButtonStyle {
 struct HubHomeView: View {
     let onSelectGame: (FolkGameDestination) -> Void
 
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var todaySolar: SolarDate = SolarDate.from(date: Date())
     @State private var isMusicOn = HubFluteBGMPlayer.shared.isEnabled
     @State private var showAboutSheet = false
     @State private var activeAnchorIndex: Int = 0
@@ -82,7 +87,7 @@ struct HubHomeView: View {
 
                     HStack(spacing: 7) {
                         // Nút xem nhanh Lịch Âm hôm nay ngay tại thanh tiêu đề Sảnh Chính
-                        let todayLunar = VietnameseLunarCalendar.dayInfo(for: Date())
+                        let todayLunar = VietnameseLunarCalendar.dayInfo(for: todaySolar)
                         Button {
                             HubFluteBGMPlayer.shared.playUITap()
                             onSelectGame(.lichAm)
@@ -241,11 +246,32 @@ struct HubHomeView: View {
         }
         .onAppear {
             isMusicOn = HubFluteBGMPlayer.shared.isEnabled
+            refreshTodayIfNeeded()
         }
+        .onChange(of: scenePhase) { newPhase in
+            if newPhase == .active {
+                refreshTodayIfNeeded()
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
+            refreshTodayIfNeeded()
+        }
+        #if os(iOS)
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+            refreshTodayIfNeeded()
+        }
+        #endif
         .sheet(isPresented: $showAboutSheet) {
             HubAboutSheetView()
         }
         .statusBarHidden(true)
+    }
+
+    private func refreshTodayIfNeeded() {
+        let freshToday = SolarDate.from(date: Date())
+        if freshToday != todaySolar {
+            todaySolar = freshToday
+        }
     }
 
     private func gameCardsRow(
@@ -255,7 +281,7 @@ struct HubHomeView: View {
         compact: Bool
     ) -> some View {
         HStack(spacing: cardSpacing) {
-            let todayInfo = VietnameseLunarCalendar.dayInfo(for: Date())
+            let todayInfo = VietnameseLunarCalendar.dayInfo(for: todaySolar)
             gameCard(
                 title: "Lịch Âm Việt",
                 subtitle: "Lịch Bloc lật tờ • Giờ tốt • Gadget màn hình",
