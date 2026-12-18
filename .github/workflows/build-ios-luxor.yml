@@ -17,21 +17,31 @@ on:
         type: boolean
         default: false
 
+concurrency:
+  group: luxor-ios-ipa-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-ios-ipa:
     runs-on: ${{ inputs.runner || 'tenki-macos-latest-half' }}
+    timeout-minutes: ${{ inputs.run_tests && 15 || 8 }}
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        timeout-minutes: 2
+        with:
+          fetch-depth: 1
 
       - name: Show Xcode & hardware info
+        timeout-minutes: 1
         run: |
           sysctl -n machdep.cpu.brand_string || true
           xcodebuild -version
           swift --version
 
       - name: Install XcodeGen
+        timeout-minutes: 3
         run: |
           if ! command -v xcodegen >/dev/null 2>&1; then
             brew install xcodegen
@@ -39,10 +49,12 @@ jobs:
           xcodegen --version
 
       - name: Generate Xcode project
+        timeout-minutes: 1
         run: xcodegen generate
 
       - name: Run Combined Automated Unit Tests
         if: ${{ inputs.run_tests }}
+        timeout-minutes: 8
         run: |
           SIM_ID=$(xcrun simctl list devices available iPhone --json | python3 -c "import sys, json; devs=[d for r in json.load(sys.stdin)['devices'].values() for d in r if d.get('isAvailable') and 'iPhone' in d.get('name','')]; print(devs[-1]['udid'])")
           echo "Running full XCTest suite on Simulator UDID: $SIM_ID"
@@ -55,6 +67,7 @@ jobs:
             test
 
       - name: Build Release .app (iOS device, unsigned)
+        timeout-minutes: 6
         run: |
           xcodebuild \
             -project DanGianViet.xcodeproj \
@@ -70,6 +83,7 @@ jobs:
             build
 
       - name: Verify App Store Compliance, All 8 Games Resources & Package Unsigned .ipa
+        timeout-minutes: 2
         run: |
           APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/DanGianViet.app"
           test -d "$APP_PATH"
@@ -113,6 +127,7 @@ jobs:
 
       - name: Upload DanGianViet-unsigned.ipa artifact
         uses: actions/upload-artifact@v4
+        timeout-minutes: 2
         with:
           name: DanGianViet-unsigned-ipa
           path: build/DanGianViet-unsigned.ipa
