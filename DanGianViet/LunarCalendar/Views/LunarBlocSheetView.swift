@@ -669,27 +669,6 @@ private struct VintageBlocLeafView: View, Equatable {
             .padding(.bottom, compact ? 5 : 8)
             .frame(width: width, height: height)
 
-            // Đường gập giấy ngang cổ điển ở giữa tờ lịch
-            VStack(spacing: 0) {
-                Spacer()
-                Rectangle()
-                    .fill(
-                        LinearGradient(
-                            colors: [
-                                Color.clear,
-                                VintageBlocPalette.creaseShadow.opacity(0.14),
-                                Color.white.opacity(0.16),
-                                Color.clear
-                            ],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                    )
-                    .frame(height: 6)
-                Spacer()
-            }
-            .allowsHitTesting(false)
-
             // Góc giấy khẽ cong lên ở góc phải dưới gợi ý xé/lật tờ
             VStack {
                 Spacer()
