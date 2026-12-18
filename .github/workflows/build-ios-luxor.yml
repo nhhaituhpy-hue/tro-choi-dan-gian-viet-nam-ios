@@ -1,0 +1,119 @@
+name: Build DanGianViet iOS IPA (Luxor)
+
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: "Luxor macOS runner"
+        type: choice
+        default: tenki-macos-latest-half
+        options:
+          - tenki-macos-latest-half
+          - tenki-macos-26-half
+          - tenki-macos-latest-full
+          - tenki-macos-26-full
+      run_tests:
+        description: "Run XCTest suite on iOS Simulator before building IPA"
+        type: boolean
+        default: false
+
+jobs:
+  build-ios-ipa:
+    runs-on: ${{ inputs.runner || 'tenki-macos-latest-half' }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Show Xcode & hardware info
+        run: |
+          sysctl -n machdep.cpu.brand_string || true
+          xcodebuild -version
+          swift --version
+
+      - name: Install XcodeGen
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+          xcodegen --version
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Run Combined Automated Unit Tests
+        if: ${{ inputs.run_tests }}
+        run: |
+          SIM_ID=$(xcrun simctl list devices available iPhone --json | python3 -c "import sys, json; devs=[d for r in json.load(sys.stdin)['devices'].values() for d in r if d.get('isAvailable') and 'iPhone' in d.get('name','')]; print(devs[-1]['udid'])")
+          echo "Running full XCTest suite on Simulator UDID: $SIM_ID"
+          xcodebuild \
+            -project DanGianViet.xcodeproj \
+            -scheme DanGianViet \
+            -configuration Debug \
+            -destination "platform=iOS Simulator,id=$SIM_ID" \
+            CODE_SIGNING_ALLOWED=NO \
+            test
+
+      - name: Build Release .app (iOS device, unsigned)
+        run: |
+          xcodebuild \
+            -project DanGianViet.xcodeproj \
+            -scheme DanGianViet \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination "generic/platform=iOS" \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            build
+
+      - name: Verify App Store Compliance, All 8 Games Resources & Package Unsigned .ipa
+        run: |
+          APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/DanGianViet.app"
+          test -d "$APP_PATH"
+          test -f "$APP_PATH/Assets.car"
+          test -f "$APP_PATH/PrivacyInfo.xcprivacy"
+          test -f "$APP_PATH/bgm_village.wav"
+          test -f "$APP_PATH/bgm_flute_1.wav"
+          test -f "$APP_PATH/bgm_flute_4.wav"
+          test -f "$APP_PATH/quan_capture.wav"
+          test -f "$APP_PATH/bowl_shake.wav"
+          test -f "$APP_PATH/card_chop.wav"
+          test -f "$APP_PATH/mb_swap.wav"
+          test -f "$APP_PATH/mb_compare_chi.wav"
+          test -f "$APP_PATH/mb_sap_lang.wav"
+          test -f "$APP_PATH/cn_dice_roll.wav"
+          test -f "$APP_PATH/cn_kick.wav"
+          test -f "$APP_PATH/ct_move.wav"
+          test -f "$APP_PATH/ct_check.wav"
+          test -f "$APP_PATH/lt_bag_shake.wav"
+          test -f "$APP_PATH/lt_kinh_win.wav"
+          test -f "$APP_PATH/dn_pot_smash.wav"
+          test -f "$APP_PATH/dn_victory.wav"
+          test -f "$APP_PATH/CTHanThuBrush.ttf"
+          test -f "$APP_PATH/voice_quan_a.mp3"
+          test -f "$APP_PATH/voice_double_a.mp3"
+          test -f "$APP_PATH/voice_chat_heo.mp3"
+          test -f "$APP_PATH/voice_mb_toi_trang.mp3"
+          test -f "$APP_PATH/voice_mb_sap_lang.mp3"
+          test -f "$APP_PATH/voice_cn_da_ngua.mp3"
+          test -f "$APP_PATH/voice_ct_chieu_tuong.mp3"
+          test -d "$APP_PATH/PlugIns/DanGianVietLunarWidget.appex"
+          ALPHA=$(sips -g hasAlpha DanGianViet/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png | awk '/hasAlpha:/ {print $2}')
+          echo "AppIcon hasAlpha = $ALPHA"
+          test "$ALPHA" = "no"
+          /usr/libexec/PlistBuddy -c "Print :ITSAppUsesNonExemptEncryption" "$APP_PATH/Info.plist" | grep -qi "false"
+          mkdir -p build/ipa/Payload
+          cp -R "$APP_PATH" build/ipa/Payload/
+          cd build/ipa
+          zip -qry ../DanGianViet-unsigned.ipa Payload
+          ls -lh ../DanGianViet-unsigned.ipa
+
+      - name: Upload DanGianViet-unsigned.ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: DanGianViet-unsigned-ipa
+          path: build/DanGianViet-unsigned.ipa
+          retention-days: 14
